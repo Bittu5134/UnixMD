@@ -1,0 +1,54 @@
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+
+	"github.com/mappu/miqt/qt6"
+	"github.com/yuin/goldmark"
+)
+
+func main() {
+
+	//  Read File
+	source, err := os.ReadFile("./README.md")
+	if err != nil {
+		panic(err)
+	}
+
+	//  make markdown buffer
+	var buf bytes.Buffer
+	md := goldmark.New()
+	if err := md.Convert(source, &buf); err != nil {
+		panic(err)
+	}
+
+	// Temp Work
+	// fmt.Print(buf.String())
+	fmt.Print("Program Executed Successfully")
+
+	if err := os.WriteFile("./README.html", buf.Bytes(), 0644); err != nil {
+		panic(err)
+	}
+
+
+	// The Window Stuff
+
+	qt6.NewQApplication(os.Args)
+
+	browser := qt6.NewQTextBrowser2()
+	browser.SetWindowTitle("UnixMD")
+	browser.Resize(800, 600)
+	
+	browser.SetHtml(buf.String())
+	browser.Show()
+
+	shortcut := qt6.NewQShortcut2(qt6.NewQKeySequence6(qt6.QKeySequence__Quit), browser.QObject)
+	shortcut.OnActivated(func() {
+		qt6.QCoreApplication_Quit()
+	})
+
+	qt6.QApplication_Exec()
+
+}
