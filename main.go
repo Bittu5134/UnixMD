@@ -36,19 +36,27 @@ func main() {
 	// The Window Stuff
 
 	qt6.NewQApplication(os.Args)
+	
 
 	browser := qt6.NewQTextBrowser2()
 	browser.SetWindowTitle("UnixMD")
 	browser.Resize(800, 600)
 	
+
 	browser.SetHtml(buf.String())
+	browser.SetOpenExternalLinks(false)
+	browser.OnAnchorClicked(func (link *qt6.QUrl) {
+		qt6.QDesktopServices_OpenUrl(link)
+	})
 	browser.Show()
+
+
+
 
 	shortcut := qt6.NewQShortcut2(qt6.NewQKeySequence6(qt6.QKeySequence__Quit), browser.QObject)
 	shortcut.OnActivated(func() {
 		qt6.QCoreApplication_Quit()
 	})
-
 	qt6.QApplication_Exec()
 
 }
