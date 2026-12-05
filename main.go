@@ -12,7 +12,7 @@ import (
 func main() {
 
 	//  Read File
-	source, err := os.ReadFile("./README.md")
+	source, err := os.ReadFile("./temp/README.md")
 	if err != nil {
 		panic(err)
 	}
@@ -28,7 +28,7 @@ func main() {
 	// fmt.Print(buf.String())
 	fmt.Print("Program Executed Successfully")
 
-	if err := os.WriteFile("./README.html", buf.Bytes(), 0644); err != nil {
+	if err := os.WriteFile("./temp/README.html", buf.Bytes(), 0644); err != nil {
 		panic(err)
 	}
 
@@ -45,6 +45,7 @@ func main() {
 
 	browser.SetHtml(buf.String())
 	browser.SetOpenExternalLinks(false)
+	browser.SetOpenLinks(false)
 	browser.OnAnchorClicked(func (link *qt6.QUrl) {
 		qt6.QDesktopServices_OpenUrl(link)
 	})
