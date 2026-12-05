@@ -7,6 +7,7 @@ import (
 
 	"github.com/mappu/miqt/qt6"
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/extension"
 )
 
 func main() {
@@ -19,7 +20,9 @@ func main() {
 
 	//  make markdown buffer
 	var buf bytes.Buffer
-	md := goldmark.New()
+	md := goldmark.New(
+		goldmark.WithExtensions(extension.GFM),
+	)
 	if err := md.Convert(source, &buf); err != nil {
 		panic(err)
 	}
@@ -32,27 +35,22 @@ func main() {
 		panic(err)
 	}
 
-
 	// The Window Stuff
 
 	qt6.NewQApplication(os.Args)
-	
 
 	browser := qt6.NewQTextBrowser2()
 	browser.SetWindowTitle("UnixMD")
 	browser.Resize(800, 600)
-	
 
 	browser.SetHtml(buf.String())
+	browser.StyleSheet()
 	browser.SetOpenExternalLinks(false)
 	browser.SetOpenLinks(false)
-	browser.OnAnchorClicked(func (link *qt6.QUrl) {
+	browser.OnAnchorClicked(func(link *qt6.QUrl) {
 		qt6.QDesktopServices_OpenUrl(link)
 	})
 	browser.Show()
-
-
-
 
 	shortcut := qt6.NewQShortcut2(qt6.NewQKeySequence6(qt6.QKeySequence__Quit), browser.QObject)
 	shortcut.OnActivated(func() {
