@@ -10,6 +10,14 @@ import (
 	"github.com/yuin/goldmark/extension"
 )
 
+
+func loadStyleSheet() string {
+	if data, err := os.ReadFile("./style.css"); err == nil {
+		return string(data)
+	}
+	return `{}`
+}
+
 func main() {
 
 	//  Read File
@@ -38,11 +46,11 @@ func main() {
 	// The Window Stuff
 
 	qt6.NewQApplication(os.Args)
-
 	browser := qt6.NewQTextBrowser2()
 	browser.SetWindowTitle("UnixMD")
 	browser.Resize(800, 600)
 
+	browser.Document().SetDefaultStyleSheet(loadStyleSheet())
 	browser.SetHtml(buf.String())
 	browser.StyleSheet()
 	browser.SetOpenExternalLinks(false)
