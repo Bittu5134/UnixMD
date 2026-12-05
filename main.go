@@ -4,55 +4,65 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/mappu/miqt/qt6"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
+	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/renderer/html"
 )
-
 
 func loadStyleSheet() string {
 	if data, err := os.ReadFile("./style.css"); err == nil {
 		return string(data)
 	}
-	return `{}`
+	return ""
 }
 
 func main() {
-
-	//  Read File
-	source, err := os.ReadFile("./temp/README.md")
+	// Read File
+	mdPath := "./temp/README.md"
+	source, err := os.ReadFile(mdPath)
 	if err != nil {
 		panic(err)
 	}
 
-	//  make markdown buffer
+	// Make markdown buffer
 	var buf bytes.Buffer
 	md := goldmark.New(
-		goldmark.WithExtensions(extension.GFM),
+		goldmark.WithExtensions(
+			extension.GFM,
+			extension.Footnote,
+			extension.DefinitionList,
+			extension.Typographer,
+		),
+		goldmark.WithParserOptions(
+			parser.WithAutoHeadingID(),
+		),
+		goldmark.WithRendererOptions(
+			html.WithUnsafe(),
+		),
 	)
 	if err := md.Convert(source, &buf); err != nil {
 		panic(err)
 	}
 
-	// Temp Work
-	// fmt.Print(buf.String())
-	fmt.Print("Program Executed Successfully")
+	fmt.Println("Program Executed Successfully")
 
 	if err := os.WriteFile("./temp/README.html", buf.Bytes(), 0644); err != nil {
 		panic(err)
 	}
 
 	// The Window Stuff
-
 	qt6.NewQApplication(os.Args)
 	browser := qt6.NewQTextBrowser2()
 	browser.SetWindowTitle("UnixMD")
 	browser.Resize(800, 600)
 
 	browser.Document().SetDefaultStyleSheet(loadStyleSheet())
+	browser.SetSearchPaths([]string{filepath.Dir(mdPath)})
 	browser.SetHtml(buf.String())
-	browser.StyleSheet()
 	browser.SetOpenExternalLinks(false)
 	browser.SetOpenLinks(false)
 	browser.OnAnchorClicked(func(link *qt6.QUrl) {
@@ -65,5 +75,4 @@ func main() {
 		qt6.QCoreApplication_Quit()
 	})
 	qt6.QApplication_Exec()
-
 }
