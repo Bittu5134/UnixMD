@@ -19,10 +19,14 @@ import (
 	"github.com/yuin/goldmark/renderer/html"
 )
 
+// Configuration
+
 const (
 	maxContentWidth = 980
 	minSidePad      = 32
 )
+
+// Regexes, Caches & Markdown Parser
 
 var (
 	preBlockRegex      = regexp.MustCompile(`(?s)<pre\b[^>]*>.*?</pre>`)
@@ -31,7 +35,9 @@ var (
 	imgTagRegex        = regexp.MustCompile(`<img\b[^>]*>`)
 	imgSrcRegex        = regexp.MustCompile(`\bsrc="([^"]+)"`)
 	imgWidthRegex      = regexp.MustCompile(`\bwidth="([^"]*)"`)
-	imgWidthCache      = map[string]int{}
+
+	imgWidthCache = map[string]int{}
+	lastSidePad   = -1
 
 	mdParser = goldmark.New(
 		goldmark.WithExtensions(
@@ -53,6 +59,8 @@ var (
 	)
 )
 
+// HTML & Image Processing
+
 func capImageWidths(body, baseDir string, maxWidth int) string {
 	return imgTagRegex.ReplaceAllStringFunc(body, func(tag string) string {
 		w := imgWidthRegex.FindStringSubmatch(tag)
@@ -62,10 +70,12 @@ func capImageWidths(body, baseDir string, maxWidth int) string {
 			}
 			return imgWidthRegex.ReplaceAllString(tag, fmt.Sprintf(`width="%d"`, maxWidth))
 		}
+
 		src := imgSrcRegex.FindStringSubmatch(tag)
 		if len(src) < 2 || strings.Contains(src[1], "://") {
 			return tag
 		}
+
 		imgPath := filepath.Join(baseDir, src[1])
 		width, ok := imgWidthCache[imgPath]
 		if !ok {
@@ -77,6 +87,7 @@ func capImageWidths(body, baseDir string, maxWidth int) string {
 		if width <= maxWidth {
 			return tag
 		}
+
 		attr := fmt.Sprintf(`width="%d"`, maxWidth)
 		if len(w) == 2 {
 			return imgWidthRegex.ReplaceAllString(tag, attr)
@@ -97,13 +108,14 @@ func loadHTML(body, baseDir string, maxWidth int) string {
 		block = trailingPreNewline.ReplaceAllString(block, "$1")
 		return `<table class="code-block" width="100%"><tr><td>` + block + `</td></tr></table>`
 	})
+
 	if tpl, err := os.ReadFile("./app.html"); err == nil {
 		return strings.Replace(string(tpl), "[[DATA]]", clean, 1)
 	}
 	return clean
 }
 
-var lastSidePad = -1
+// Layout & Margins
 
 func updateMargins(browser *qt6.QTextBrowser, force bool) {
 	sidePad := minSidePad
@@ -125,6 +137,8 @@ func updateMargins(browser *qt6.QTextBrowser, force bool) {
 }
 
 func main() {
+	// App & Window Setup
+
 	qt6.NewQApplication(os.Args)
 
 	browser := qt6.NewQTextBrowser2()
@@ -138,6 +152,8 @@ func main() {
 	browser.SetHorizontalScrollBarPolicy(qt6.ScrollBarAsNeeded)
 	browser.SetOpenExternalLinks(false)
 	browser.SetOpenLinks(false)
+
+	// State & Resize Debouncing
 
 	var currentDir, currentBody string
 	lastContentWidth := -1
@@ -164,6 +180,8 @@ func main() {
 		browser.VerticalScrollBar().SetValue(pos)
 	})
 
+	// Document Loading & History
+
 	inputFile := "./temp/README.md"
 	if len(os.Args) > 1 {
 		inputFile = os.Args[1]
@@ -172,6 +190,7 @@ func main() {
 	watcher := qt6.NewQFileSystemWatcher()
 	history := []string{}
 	historyIndex := -1
+
 	openMarkdown := func(path string, addToHistory bool) ([]byte, error) {
 		absPath, err := filepath.Abs(path)
 		if err != nil {
@@ -181,10 +200,12 @@ func main() {
 		if err != nil {
 			return nil, err
 		}
+
 		var buf bytes.Buffer
 		if err := mdParser.Convert(source, &buf); err != nil {
 			return nil, err
 		}
+
 		if files := watcher.Files(); len(files) > 0 {
 			watcher.RemovePaths(files)
 		}
@@ -193,9 +214,11 @@ func main() {
 		currentDir = filepath.Dir(absPath)
 		currentBody = buf.String()
 		lastContentWidth = contentWidth()
+
 		browser.SetSearchPaths([]string{currentDir})
 		browser.SetHtml(loadHTML(currentBody, currentDir, lastContentWidth))
 		updateMargins(browser, true)
+
 		if addToHistory {
 			history = append(history[:historyIndex+1], absPath)
 			historyIndex = len(history) - 1
@@ -208,6 +231,8 @@ func main() {
 		panic(err)
 	}
 	fmt.Println("UnixMD Started. Rendering:", len(rendered), "bytes of", currentDir)
+
+	// Event Handlers
 
 	browser.OnResizeEvent(func(super func(e *qt6.QResizeEvent), e *qt6.QResizeEvent) {
 		super(e)
@@ -254,7 +279,7 @@ func main() {
 		browser.VerticalScrollBar().SetValue(pos)
 	})
 
-	// ShortCuts
+	// Shortcuts
 
 	shortcut := qt6.NewQShortcut2(qt6.NewQKeySequence6(qt6.QKeySequence__Quit), browser.QObject)
 	shortcut.OnActivated(func() {
@@ -289,6 +314,8 @@ func main() {
 			}
 		}
 	})
+
+	// Start App
 
 	browser.Show()
 	qt6.QApplication_Exec()
