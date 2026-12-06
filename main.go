@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
@@ -21,7 +22,6 @@ import (
 const (
 	maxContentWidth = 980
 	minSidePad      = 32
-	maxImageWidth   = 720
 )
 
 var (
@@ -31,6 +31,7 @@ var (
 	imgTagRegex        = regexp.MustCompile(`<img\b[^>]*>`)
 	imgSrcRegex        = regexp.MustCompile(`\bsrc="([^"]+)"`)
 	imgWidthRegex      = regexp.MustCompile(`\bwidth="([^"]*)"`)
+	imgWidthCache      = map[string]int{}
 
 	mdParser = goldmark.New(
 		goldmark.WithExtensions(
@@ -52,23 +53,31 @@ var (
 	)
 )
 
-func capImageWidths(body, baseDir string) string {
+func capImageWidths(body, baseDir string, maxWidth int) string {
 	return imgTagRegex.ReplaceAllStringFunc(body, func(tag string) string {
 		w := imgWidthRegex.FindStringSubmatch(tag)
 		if len(w) == 2 && w[1] != "" {
-			return tag
+			if explicit, err := strconv.Atoi(w[1]); err != nil || explicit <= maxWidth {
+				return tag
+			}
+			return imgWidthRegex.ReplaceAllString(tag, fmt.Sprintf(`width="%d"`, maxWidth))
 		}
 		src := imgSrcRegex.FindStringSubmatch(tag)
 		if len(src) < 2 || strings.Contains(src[1], "://") {
 			return tag
 		}
-		r := qt6.NewQImageReader3(filepath.Join(baseDir, src[1]))
-		width := r.Size().Width()
-		r.Delete()
-		if width <= maxImageWidth {
+		imgPath := filepath.Join(baseDir, src[1])
+		width, ok := imgWidthCache[imgPath]
+		if !ok {
+			r := qt6.NewQImageReader3(imgPath)
+			width = r.Size().Width()
+			r.Delete()
+			imgWidthCache[imgPath] = width
+		}
+		if width <= maxWidth {
 			return tag
 		}
-		attr := fmt.Sprintf(`width="%d"`, maxImageWidth)
+		attr := fmt.Sprintf(`width="%d"`, maxWidth)
 		if len(w) == 2 {
 			return imgWidthRegex.ReplaceAllString(tag, attr)
 		}
@@ -79,10 +88,10 @@ func capImageWidths(body, baseDir string) string {
 	})
 }
 
-func loadHTML(body, baseDir string) string {
+func loadHTML(body, baseDir string, maxWidth int) string {
 	clean := fnIDRegex.ReplaceAllString(body, `<$1 id="$2"><a name="$2"></a>`)
 	clean = strings.ReplaceAll(clean, ` style="display:flex;"`, "")
-	clean = capImageWidths(clean, baseDir)
+	clean = capImageWidths(clean, baseDir, maxWidth)
 	clean = preBlockRegex.ReplaceAllStringFunc(clean, func(block string) string {
 		block = strings.Replace(block, "background-color:#282a36;", "", 1)
 		block = trailingPreNewline.ReplaceAllString(block, "$1")
@@ -130,7 +139,31 @@ func main() {
 	browser.SetOpenExternalLinks(false)
 	browser.SetOpenLinks(false)
 
-	var currentDir string
+	var currentDir, currentBody string
+	lastContentWidth := -1
+
+	contentWidth := func() int {
+		w := browser.Viewport().Width() - minSidePad*2
+		if w > maxContentWidth {
+			return maxContentWidth
+		}
+		return max(w, 1)
+	}
+
+	resizeTimer := qt6.NewQTimer()
+	resizeTimer.SetSingleShot(true)
+	resizeTimer.OnTimeout(func() {
+		cw := contentWidth()
+		if currentBody == "" || cw == lastContentWidth {
+			return
+		}
+		lastContentWidth = cw
+		pos := browser.VerticalScrollBar().Value()
+		browser.SetHtml(loadHTML(currentBody, currentDir, cw))
+		updateMargins(browser, true)
+		browser.VerticalScrollBar().SetValue(pos)
+	})
+
 	history := []string{}
 	historyIndex := -1
 	openMarkdown := func(path string, addToHistory bool) ([]byte, error) {
@@ -147,8 +180,10 @@ func main() {
 			return nil, err
 		}
 		currentDir = filepath.Dir(absPath)
+		currentBody = buf.String()
+		lastContentWidth = contentWidth()
 		browser.SetSearchPaths([]string{currentDir})
-		browser.SetHtml(loadHTML(buf.String(), currentDir))
+		browser.SetHtml(loadHTML(currentBody, currentDir, lastContentWidth))
 		updateMargins(browser, true)
 		if addToHistory {
 			history = append(history[:historyIndex+1], absPath)
@@ -161,7 +196,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println("Program Executed Successfully")
+	fmt.Println("UnixMD Started. Rendering:", len(rendered), "bytes of", currentDir)
 	if err := os.WriteFile("./temp/README.html", rendered, 0644); err != nil {
 		panic(err)
 	}
@@ -169,6 +204,7 @@ func main() {
 	browser.OnResizeEvent(func(super func(e *qt6.QResizeEvent), e *qt6.QResizeEvent) {
 		super(e)
 		updateMargins(browser, false)
+		resizeTimer.Start(40)
 	})
 
 	browser.OnAnchorClicked(func(link *qt6.QUrl) {
@@ -198,6 +234,8 @@ func main() {
 		}
 		qt6.QDesktopServices_OpenUrl(link)
 	})
+
+	// ShortCuts
 
 	shortcut := qt6.NewQShortcut2(qt6.NewQKeySequence6(qt6.QKeySequence__Quit), browser.QObject)
 	shortcut.OnActivated(func() {
