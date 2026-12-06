@@ -9,9 +9,7 @@ body {
 
 img {
   vertical-align: top;
-  max-width: 100%;
 }
-
 
 /* Headings */
 h1,
@@ -140,13 +138,7 @@ pre {
 pre code {
   font-size: 100%;
   background-color: transparent;
-}
-
-table.code-block td {
-  background-color: #151b23;
-  border: 0.06em solid #3d444d;
-  padding: 1em;
-  border-radius: 6px;
+  padding: 0;
 }
 
 /* Tables */
@@ -162,15 +154,11 @@ td {
   border: 0.06em solid #3d444d;
 }
 
-tr:nth-child(even) td {
-  background-color: #151b23;
-}
-
 th {
   font-weight: 600;
 }
 
-/* Code Block Border & Inner Padding */
+/* Code Blocks */
 table.code-block {
   border-collapse: collapse;
   width: 100%;
