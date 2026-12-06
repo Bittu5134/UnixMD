@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"math"
 
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/mappu/miqt/qt6"
@@ -30,9 +31,21 @@ var (
 	trailingPreNewline = regexp.MustCompile(`\n((?:</span>)*</code></pre>)$`)
 )
 
+var imgNoWidthRegex = regexp.MustCompile(`<img\b([^>]*?)>`)
+
+func capImageWidths(htmlStr string, maxImgWidth int) string {
+	return imgNoWidthRegex.ReplaceAllStringFunc(htmlStr, func(tag string) string {
+		if strings.Contains(strings.ToLower(tag), "width=") {
+			return tag
+		}
+		return strings.TrimSuffix(tag, ">") + fmt.Sprintf(` width="%d">`, maxImgWidth)
+	})
+}
+
 func loadHtml(body string) string {
 	clean := fnIDRegex.ReplaceAllString(body, `<$1 id="$2"><a name="$2"></a>`)
 	clean = strings.ReplaceAll(clean, ` style="display:flex;"`, "")
+	clean = capImageWidths(clean, 880)
 	clean = preBlockRegex.ReplaceAllStringFunc(clean, func(block string) string {
 		block = strings.Replace(block, "background-color:#282a36;", "", 1)
 		block = trailingPreNewline.ReplaceAllString(block, "$1")
@@ -91,6 +104,30 @@ func main() {
 	browser := qt6.NewQTextBrowser2()
 	browser.SetWindowTitle("UnixMD")
 	browser.Resize(800, 600)
+
+	browser.Document().SetDocumentMargin(32)
+	const (
+		maxWidth = 980.0
+		minPad   = 32.0
+		)
+	updateMargins := func() {
+			vw := float64(browser.Viewport().Width())
+			sidePad := minPad
+			if vw > maxWidth+2*minPad {
+				sidePad = math.Floor((vw - maxWidth) / 2.0) - 2
+			}
+			root := browser.Document().RootFrame()
+			f := root.FrameFormat()
+			f.SetTopMargin(24)
+			f.SetBottomMargin(24)
+			f.SetLeftMargin(sidePad)
+			f.SetRightMargin(sidePad)
+			root.SetFrameFormat(f)
+		}
+	browser.OnResizeEvent(func(super func(e *qt6.QResizeEvent), e *qt6.QResizeEvent) {
+		super(e)
+		updateMargins()
+	})
 
 	browser.Document().SetDefaultStyleSheet(loadStyleSheet())
 	browser.SetLineWrapMode(qt6.QTextEdit__WidgetWidth)

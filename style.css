@@ -5,13 +5,13 @@ body {
     -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
   color: #e6edf3;
   background-color: #0d1117;
-  margin: 2em 3em;
 }
 
 img {
   vertical-align: top;
-  max-width: 85%;
+  max-width: 100%;
 }
+
 
 /* Headings */
 h1,
