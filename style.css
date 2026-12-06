@@ -109,15 +109,16 @@ kbd,
 pre,
 samp,
 tt {
-  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-family: "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 code,
 tt,
 samp {
   font-size: 0.85em;
-  background-color: #262c36;
+  background-color: #343b45;
   color: #e6edf3;
+  padding: 0.2em 0.4em;
 }
 
 kbd {
@@ -141,6 +142,13 @@ pre code {
   background-color: transparent;
 }
 
+table.code-block td {
+  background-color: #151b23;
+  border: 0.06em solid #3d444d;
+  padding: 1em;
+  border-radius: 6px;
+}
+
 /* Tables */
 table {
   border-collapse: collapse;
@@ -152,6 +160,10 @@ th,
 td {
   padding: 0.4em 0.8em;
   border: 0.06em solid #3d444d;
+}
+
+tr:nth-child(even) td {
+  background-color: #151b23;
 }
 
 th {
