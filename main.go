@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"regexp"
 
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/mappu/miqt/qt6"
@@ -23,11 +24,19 @@ func loadStyleSheet() string {
 	return ""
 }
 
+var preBlockRegex = regexp.MustCompile(`(?s)<pre\b[^>]*>.*?</pre>`)
+
 func loadHtml(text string) string {
+	clean := strings.ReplaceAll(text, ` style="display:flex;"`, "")
+	clean = preBlockRegex.ReplaceAllStringFunc(clean, func(block string) string {
+		// Strip inline background-color on <pre> so <td> controls the solid box color
+		block = strings.Replace(block, "background-color:#282a36;", "", 1)
+		return `<table class="code-block" width="100%"><tr><td>` + block + `</td></tr></table>`
+	})
 	if data, err := os.ReadFile("./app.html"); err == nil {
-		return strings.Replace(string(data), "[[DATA]]", text, 1)
+		return strings.Replace(string(data), "[[DATA]]", clean, 1)
 	}
-	return ""
+	return clean
 }
 
 func main() {
@@ -79,6 +88,8 @@ func main() {
 	browser.Resize(800, 600)
 
 	browser.Document().SetDefaultStyleSheet(loadStyleSheet())
+	browser.SetLineWrapMode(qt6.QTextEdit__WidgetWidth)
+	browser.SetHorizontalScrollBarPolicy(qt6.ScrollBarAsNeeded)
 	browser.SetSearchPaths([]string{filepath.Dir(mdPath)})
 	browser.SetHtml(loadHtml(buf.String()))
 	browser.SetOpenExternalLinks(false)

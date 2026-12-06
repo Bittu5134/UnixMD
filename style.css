@@ -9,6 +9,13 @@ body {
   margin: 1.5em 4%;
 }
 
+img {
+  max-width: 90%;
+  height: auto;
+  display: block;
+  margin: 0.5em auto;
+}
+
 /* Headings */
 h1,
 h2,
@@ -37,12 +44,15 @@ h2 {
 h3 {
   font-size: large;
 }
+
 h4 {
   font-size: medium;
 }
+
 h5 {
   font-size: small;
 }
+
 h6 {
   font-size: x-small;
   color: #9198a1;
@@ -160,14 +170,13 @@ kbd {
 }
 
 pre {
-  font-size: 0.88em;
-  line-height: 1.45;
-  color: #f0f6fc;
-  background-color: #151b23;
-  padding: 1em;
-  margin-top: 0;
-  margin-bottom: 1em;
   white-space: pre-wrap;
+  font-size: 0.88em;
+  line-height: 1.35;
+  color: #f0f6fc;
+  background-color: transparent;
+  padding: 0;
+  margin: 0;
 }
 
 pre code,
@@ -176,7 +185,7 @@ pre tt {
   background-color: transparent;
 }
 
-/* Tables */
+/* Tables (General) */
 table {
   border-collapse: collapse;
   margin-top: 0;
@@ -197,6 +206,20 @@ td {
 
 tr {
   background-color: #0d1117;
+}
+
+/* Code Block Table Wrapper (placed after general table rules so its padding/bg win) */
+table.code-block {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 0;
+  margin-bottom: 1em;
+}
+
+table.code-block td {
+  background-color: #282a36;
+  border: 0.06em solid #3d444d;
+  padding: 0.85em 1em;
 }
 
 /* Footnotes */
@@ -224,6 +247,7 @@ tr {
 .markdown-alert-note {
   border-left-color: #1f6feb;
 }
+
 .markdown-alert-note .markdown-alert-title {
   color: #4493f8;
 }
@@ -231,6 +255,7 @@ tr {
 .markdown-alert-important {
   border-left-color: #8957e5;
 }
+
 .markdown-alert-important .markdown-alert-title {
   color: #ab7df8;
 }
@@ -238,6 +263,7 @@ tr {
 .markdown-alert-warning {
   border-left-color: #9e6a03;
 }
+
 .markdown-alert-warning .markdown-alert-title {
   color: #d29922;
 }
@@ -245,6 +271,7 @@ tr {
 .markdown-alert-tip {
   border-left-color: #238636;
 }
+
 .markdown-alert-tip .markdown-alert-title {
   color: #3fb950;
 }
@@ -252,6 +279,7 @@ tr {
 .markdown-alert-caution {
   border-left-color: #da3633;
 }
+
 .markdown-alert-caution .markdown-alert-title {
   color: #f85149;
 }
