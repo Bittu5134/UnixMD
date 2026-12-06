@@ -39,11 +39,11 @@ func main() {
 			extension.DefinitionList,
 			extension.Typographer,
 			highlighting.NewHighlighting(
-				highlighting.WithStyle("monokai"),
+				highlighting.WithStyle("base16-snazzy"),
 				highlighting.WithFormatOptions(
 					chromahtml.WithClasses(false),
 					chromahtml.WithLineNumbers(false),
-					chromahtml.PreventSurroundingPre(true),
+					chromahtml.PreventSurroundingPre(false),
 				),
 			),
 		),
@@ -76,6 +76,10 @@ func main() {
 	browser.SetOpenExternalLinks(false)
 	browser.SetOpenLinks(false)
 	browser.OnAnchorClicked(func(link *qt6.QUrl) {
+		if link.Scheme() == "" && link.HasFragment() {
+			browser.ScrollToAnchor(link.Fragment())
+			return
+		}
 		qt6.QDesktopServices_OpenUrl(link)
 	})
 	browser.Show()
