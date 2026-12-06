@@ -1,19 +1,15 @@
-/* Qt 6 QTextDocument Compatible Stylesheet (GitHub Dark Theme - Responsive) */
+/* Qt 6 QTextDocument stylesheet: GitHub dark markdown look (values from github-markdown-css) */
 
 body {
-  font-family: "Noto Sans", "Segoe UI", Helvetica, Arial, sans-serif;
-  /* Inherits system/KDE Plasma default font size & DPI */
-  line-height: 1.5;
-  color: #f0f6fc;
+  font-family:
+    -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  color: #e6edf3;
   background-color: #0d1117;
-  margin: 1.5em 4%;
+  margin: 2em 3em;
 }
 
 img {
-  max-width: 90%;
-  height: auto;
-  display: block;
-  margin: 0.5em auto;
+  vertical-align: top;
 }
 
 /* Headings */
@@ -23,42 +19,38 @@ h3,
 h4,
 h5,
 h6 {
-  color: #f0f6fc;
+  color: #e6edf3;
   font-weight: 600;
-  margin-top: 1.5em;
+  margin-top: 1.2em;
   margin-bottom: 0.6em;
 }
 
 h1 {
-  font-size: xx-large;
+  font-size: 2em;
+  margin-top: 0;
   padding-bottom: 0.3em;
   border-bottom: 0.06em solid #3d444d;
 }
-
 h2 {
-  font-size: x-large;
+  font-size: 1.5em;
   padding-bottom: 0.3em;
   border-bottom: 0.06em solid #3d444d;
 }
-
 h3 {
-  font-size: large;
+  font-size: 1.25em;
 }
-
 h4 {
-  font-size: medium;
+  font-size: 1em;
 }
-
 h5 {
-  font-size: small;
+  font-size: 0.875em;
 }
-
 h6 {
-  font-size: x-small;
+  font-size: 0.85em;
   color: #9198a1;
 }
 
-/* Paragraphs & Inline Formatting */
+/* Paragraphs & inline */
 p {
   margin-top: 0;
   margin-bottom: 1em;
@@ -69,53 +61,30 @@ a {
   text-decoration: none;
 }
 
-b,
-strong {
+strong,
+b {
   font-weight: 600;
 }
-
-dfn,
 em,
 i {
   font-style: italic;
 }
 
-small {
-  font-size: small;
-}
-
-mark {
-  background-color: #bb8009;
-  color: #f0f6fc;
-}
-
-sub {
-  font-size: x-small;
-  vertical-align: sub;
-}
-
-sup {
-  font-size: x-small;
-  vertical-align: super;
-}
-
-/* Horizontal Rule */
 hr {
   background-color: #3d444d;
-  height: 0.15em;
+  height: 0.25em;
   border: none;
   margin: 1.5em 0;
 }
 
-/* Blockquotes */
 blockquote {
   margin: 0 0 1em 0;
-  padding: 0.2em 1em;
+  padding: 0 1em;
   color: #9198a1;
   border-left: 0.25em solid #3d444d;
 }
 
-/* Lists & Task Lists */
+/* Lists */
 ul,
 ol {
   margin-top: 0;
@@ -127,24 +96,7 @@ li {
   margin-bottom: 0.25em;
 }
 
-/* Definition Lists */
-dl {
-  margin-top: 0;
-  margin-bottom: 1em;
-}
-
-dt {
-  margin-top: 1em;
-  font-style: italic;
-  font-weight: 600;
-}
-
-dd {
-  margin-left: 1.5em;
-  margin-bottom: 0.6em;
-}
-
-/* Inline Code, Kbd & Code Blocks */
+/* Code */
 code,
 kbd,
 pre,
@@ -156,70 +108,47 @@ tt {
 code,
 tt,
 samp {
-  font-size: 0.88em;
-  background-color: #21262d;
-  color: #f0f6fc;
+  font-size: 0.85em;
+  background-color: #262c36;
+  color: #e6edf3;
 }
 
 kbd {
   font-size: 0.85em;
-  color: #f0f6fc;
   background-color: #151b23;
   border: 0.06em solid #3d444d;
   padding: 0.15em 0.35em;
 }
 
 pre {
-  white-space: pre-wrap;
-  font-size: 0.88em;
-  line-height: 1.35;
-  color: #f0f6fc;
-  background-color: transparent;
-  padding: 0;
-  margin: 0;
+  white-space: pre;
+  font-size: 0.85em;
+  color: #e6edf3;
+  background-color: #151b23;
+  padding: 1em;
+  margin: 0 0 1em 0;
 }
 
-pre code,
-pre tt {
+pre code {
   font-size: 100%;
   background-color: transparent;
 }
 
-/* Tables (General) */
+/* Tables */
 table {
   border-collapse: collapse;
   margin-top: 0;
   margin-bottom: 1em;
-  width: 100%;
-}
-
-th {
-  font-weight: 600;
-  background-color: #151b23;
 }
 
 th,
 td {
-  padding: 0.45em 0.85em;
+  padding: 0.4em 0.8em;
   border: 0.06em solid #3d444d;
 }
 
-tr {
-  background-color: #0d1117;
-}
-
-/* Code Block Table Wrapper (placed after general table rules so its padding/bg win) */
-table.code-block {
-  border-collapse: collapse;
-  width: 100%;
-  margin-top: 0;
-  margin-bottom: 1em;
-}
-
-table.code-block td {
-  background-color: #282a36;
-  border: 0.06em solid #3d444d;
-  padding: 0.85em 1em;
+th {
+  font-weight: 600;
 }
 
 /* Footnotes */
@@ -231,7 +160,7 @@ table.code-block td {
   padding-top: 1em;
 }
 
-/* GitHub Callout Alerts (for goldmark-alert) */
+/* GitHub alerts */
 .markdown-alert {
   padding: 0.5em 1em;
   margin-bottom: 1em;
@@ -247,39 +176,30 @@ table.code-block td {
 .markdown-alert-note {
   border-left-color: #1f6feb;
 }
-
 .markdown-alert-note .markdown-alert-title {
   color: #4493f8;
 }
-
 .markdown-alert-important {
   border-left-color: #8957e5;
 }
-
 .markdown-alert-important .markdown-alert-title {
   color: #ab7df8;
 }
-
 .markdown-alert-warning {
   border-left-color: #9e6a03;
 }
-
 .markdown-alert-warning .markdown-alert-title {
   color: #d29922;
 }
-
 .markdown-alert-tip {
   border-left-color: #238636;
 }
-
 .markdown-alert-tip .markdown-alert-title {
   color: #3fb950;
 }
-
 .markdown-alert-caution {
   border-left-color: #da3633;
 }
-
 .markdown-alert-caution .markdown-alert-title {
   color: #f85149;
 }
