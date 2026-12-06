@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/mappu/miqt/qt6"
@@ -19,6 +20,13 @@ func loadStyleSheet() string {
 	if data, err := os.ReadFile("./style.css"); err == nil {
 		return string(data)
 	}
+	return ""
+}
+
+func loadHtml(text string) string {
+	if data, err := os.ReadFile("./app.html"); err == nil {
+		return strings.Replace(string(data), "[[DATA]]", text, 1)
+		}
 	return ""
 }
 
@@ -72,7 +80,7 @@ func main() {
 
 	browser.Document().SetDefaultStyleSheet(loadStyleSheet())
 	browser.SetSearchPaths([]string{filepath.Dir(mdPath)})
-	browser.SetHtml(buf.String())
+	browser.SetHtml(loadHtml(buf.String()))
 	browser.SetOpenExternalLinks(false)
 	browser.SetOpenLinks(false)
 	browser.OnAnchorClicked(func(link *qt6.QUrl) {
