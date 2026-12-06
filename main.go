@@ -17,7 +17,7 @@ import (
 )
 
 func loadStyleSheet() string {
-	if data, err := os.ReadFile("./water.css"); err == nil {
+	if data, err := os.ReadFile("./style.css"); err == nil {
 		return string(data)
 	}
 	return ""
