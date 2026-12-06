@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -163,6 +164,23 @@ func main() {
 					browser.ScrollToAnchor(link.Fragment())
 				}
 				return
+			}
+		}
+		if link.Scheme() == "" && link.Path() != "" {
+			target := link.Path()
+			if !filepath.IsAbs(target) {
+				target = filepath.Join(currentDir, target)
+			}
+			if info, err := os.Stat(target); err == nil && !info.IsDir() {
+				
+				fmt.Println("Opening file:", target)
+				_ = exec.Command("xdg-open", target).Run()
+				// if _, err := openMarkdown(target); err == nil {
+				// 	if link.HasFragment() {
+				// 		browser.ScrollToAnchor(link.Fragment())
+				// 	}
+				// 	return
+				// }
 			}
 		}
 		qt6.QDesktopServices_OpenUrl(link)
