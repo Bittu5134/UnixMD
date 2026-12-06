@@ -6,8 +6,10 @@ import (
 	"os"
 	"path/filepath"
 
+	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/mappu/miqt/qt6"
 	"github.com/yuin/goldmark"
+	highlighting "github.com/yuin/goldmark-highlighting/v2"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer/html"
@@ -36,6 +38,14 @@ func main() {
 			extension.Footnote,
 			extension.DefinitionList,
 			extension.Typographer,
+			highlighting.NewHighlighting(
+				highlighting.WithStyle("monokai"),
+				highlighting.WithFormatOptions(
+					chromahtml.WithClasses(false),
+					chromahtml.WithLineNumbers(false),
+					chromahtml.PreventSurroundingPre(true),
+				),
+			),
 		),
 		goldmark.WithParserOptions(
 			parser.WithAutoHeadingID(),
