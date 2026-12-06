@@ -132,9 +132,13 @@ func main() {
 
 	var currentDir string
 	history := []string{}
-	historyIndex := 0
+	historyIndex := -1
 	openMarkdown := func(path string, addToHistory bool) ([]byte, error) {
-		source, err := os.ReadFile(path)
+		absPath, err := filepath.Abs(path)
+		if err != nil {
+			return nil, err
+		}
+		source, err := os.ReadFile(absPath)
 		if err != nil {
 			return nil, err
 		}
@@ -142,12 +146,12 @@ func main() {
 		if err := mdParser.Convert(source, &buf); err != nil {
 			return nil, err
 		}
-		currentDir = filepath.Dir(path)
+		currentDir = filepath.Dir(absPath)
 		browser.SetSearchPaths([]string{currentDir})
 		browser.SetHtml(loadHTML(buf.String(), currentDir))
 		updateMargins(browser, true)
 		if addToHistory {
-			history = append(history, path)
+			history = append(history[:historyIndex+1], absPath)
 			historyIndex = len(history) - 1
 		}
 		return buf.Bytes(), nil
@@ -205,7 +209,7 @@ func main() {
 		if historyIndex > 0 {
 			historyIndex--
 			if _, err := openMarkdown(history[historyIndex], false); err == nil {
-				fmt.Println("Going back:", history)
+				fmt.Println("Going back:", len(history), history[historyIndex])
 			}
 		}
 	})
@@ -215,7 +219,16 @@ func main() {
 		if historyIndex < len(history)-1 {
 			historyIndex++
 			if _, err := openMarkdown(history[historyIndex], false); err == nil {
-				fmt.Println("Going forward:", history)
+				fmt.Println("Going forward:", len(history), history[historyIndex])
+			}
+		}
+	})
+
+	home := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+h"), browser.QObject)
+	home.OnActivated(func() {
+		if len(history) > 0 && history[historyIndex] != history[0] {
+			if _, err := openMarkdown(history[0], true); err == nil {
+				fmt.Println("Going Home:", len(history), history[0])
 			}
 		}
 	})
