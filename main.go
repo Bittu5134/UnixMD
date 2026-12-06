@@ -164,6 +164,12 @@ func main() {
 		browser.VerticalScrollBar().SetValue(pos)
 	})
 
+	inputFile := "./temp/README.md"
+	if len(os.Args) > 1 {
+		inputFile = os.Args[1]
+	}
+
+	watcher := qt6.NewQFileSystemWatcher()
 	history := []string{}
 	historyIndex := -1
 	openMarkdown := func(path string, addToHistory bool) ([]byte, error) {
@@ -179,6 +185,11 @@ func main() {
 		if err := mdParser.Convert(source, &buf); err != nil {
 			return nil, err
 		}
+		if files := watcher.Files(); len(files) > 0 {
+			watcher.RemovePaths(files)
+		}
+		watcher.AddPath(absPath)
+
 		currentDir = filepath.Dir(absPath)
 		currentBody = buf.String()
 		lastContentWidth = contentWidth()
@@ -192,14 +203,11 @@ func main() {
 		return buf.Bytes(), nil
 	}
 
-	rendered, err := openMarkdown("./temp/README.md", true)
+	rendered, err := openMarkdown(inputFile, true)
 	if err != nil {
 		panic(err)
 	}
 	fmt.Println("UnixMD Started. Rendering:", len(rendered), "bytes of", currentDir)
-	if err := os.WriteFile("./temp/README.html", rendered, 0644); err != nil {
-		panic(err)
-	}
 
 	browser.OnResizeEvent(func(super func(e *qt6.QResizeEvent), e *qt6.QResizeEvent) {
 		super(e)
@@ -233,6 +241,17 @@ func main() {
 			}
 		}
 		qt6.QDesktopServices_OpenUrl(link)
+	})
+
+	// File Watcher
+
+	watcher.OnFileChanged(func(path string) {
+		pos := browser.VerticalScrollBar().Value()
+		if _, err := openMarkdown(path, false); err != nil {
+			fmt.Println("Error reloading file:", err)
+			return
+		}
+		browser.VerticalScrollBar().SetValue(pos)
 	})
 
 	// ShortCuts
