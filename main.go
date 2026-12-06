@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
@@ -23,13 +24,24 @@ func loadStyleSheet() string {
 	return ""
 }
 
+var (
+	preBlockRegex      = regexp.MustCompile(`(?s)<pre\b[^>]*>.*?</pre>`)
+	fnIDRegex          = regexp.MustCompile(`<(li|sup)\s+id="(fn(?:ref)?:[^"]+)">`)
+	trailingPreNewline = regexp.MustCompile(`\n((?:</span>)*</code></pre>)$`)
+)
+
 func loadHtml(body string) string {
-	// Drop the theme's inline <pre> background so style.css controls code block color
-	body = strings.ReplaceAll(body, "background-color:#282a36;", "")
+	clean := fnIDRegex.ReplaceAllString(body, `<$1 id="$2"><a name="$2"></a>`)
+	clean = strings.ReplaceAll(clean, ` style="display:flex;"`, "")
+	clean = preBlockRegex.ReplaceAllStringFunc(clean, func(block string) string {
+		block = strings.Replace(block, "background-color:#282a36;", "", 1)
+		block = trailingPreNewline.ReplaceAllString(block, "$1")
+		return `<table class="code-block" width="100%"><tr><td>` + block + `</td></tr></table>`
+	})
 	if data, err := os.ReadFile("./app.html"); err == nil {
-		return strings.Replace(string(data), "[[DATA]]", body, 1)
+		return strings.Replace(string(data), "[[DATA]]", clean, 1)
 	}
-	return body
+	return clean
 }
 
 func main() {

@@ -10,6 +10,7 @@ body {
 
 img {
   vertical-align: top;
+  max-width: 85%;
 }
 
 /* Headings */
@@ -31,20 +32,25 @@ h1 {
   padding-bottom: 0.3em;
   border-bottom: 0.06em solid #3d444d;
 }
+
 h2 {
   font-size: 1.5em;
   padding-bottom: 0.3em;
   border-bottom: 0.06em solid #3d444d;
 }
+
 h3 {
   font-size: 1.25em;
 }
+
 h4 {
   font-size: 1em;
 }
+
 h5 {
   font-size: 0.875em;
 }
+
 h6 {
   font-size: 0.85em;
   color: #9198a1;
@@ -65,6 +71,7 @@ strong,
 b {
   font-weight: 600;
 }
+
 em,
 i {
   font-style: italic;
@@ -121,12 +128,12 @@ kbd {
 }
 
 pre {
-  white-space: pre;
+  white-space: pre-wrap;
   font-size: 0.85em;
   color: #e6edf3;
-  background-color: #151b23;
-  padding: 1em;
-  margin: 0 0 1em 0;
+  background-color: transparent;
+  padding: 0;
+  margin: 0;
 }
 
 pre code {
@@ -149,6 +156,19 @@ td {
 
 th {
   font-weight: 600;
+}
+
+/* Code Block Border & Inner Padding */
+table.code-block {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0 0 1em 0;
+}
+
+table.code-block td {
+  background-color: #151b23;
+  border: 0.06em solid #3d444d;
+  padding: 1em 1.25em;
 }
 
 /* Footnotes */
@@ -176,30 +196,39 @@ th {
 .markdown-alert-note {
   border-left-color: #1f6feb;
 }
+
 .markdown-alert-note .markdown-alert-title {
   color: #4493f8;
 }
+
 .markdown-alert-important {
   border-left-color: #8957e5;
 }
+
 .markdown-alert-important .markdown-alert-title {
   color: #ab7df8;
 }
+
 .markdown-alert-warning {
   border-left-color: #9e6a03;
 }
+
 .markdown-alert-warning .markdown-alert-title {
   color: #d29922;
 }
+
 .markdown-alert-tip {
   border-left-color: #238636;
 }
+
 .markdown-alert-tip .markdown-alert-title {
   color: #3fb950;
 }
+
 .markdown-alert-caution {
   border-left-color: #da3633;
 }
+
 .markdown-alert-caution .markdown-alert-title {
   color: #f85149;
 }
