@@ -93,6 +93,7 @@ func loadHTML(body, baseDir string) string {
 	}
 	return clean
 }
+
 var lastSidePad = -1
 
 func updateMargins(browser *qt6.QTextBrowser, force bool) {
@@ -107,7 +108,6 @@ func updateMargins(browser *qt6.QTextBrowser, force bool) {
 
 	root := browser.Document().RootFrame()
 	f := root.FrameFormat()
-	defer f.Delete()
 	f.SetTopMargin(24)
 	f.SetBottomMargin(24)
 	f.SetLeftMargin(float64(sidePad))
@@ -160,18 +160,12 @@ func main() {
 		super(e)
 		updateMargins(browser, false)
 	})
+
 	browser.OnAnchorClicked(func(link *qt6.QUrl) {
+		fmt.Println("Link clicked:", link.ToString())
 		if link.Scheme() == "" && link.Path() == "" && link.HasFragment() {
 			browser.ScrollToAnchor(link.Fragment())
 			return
-		}
-		if link.Scheme() == "" && strings.EqualFold(filepath.Ext(link.Path()), ".md") {
-			if _, err := openMarkdown(filepath.Join(currentDir, link.Path())); err == nil {
-				if link.HasFragment() {
-					browser.ScrollToAnchor(link.Fragment())
-				}
-				return
-			}
 		}
 		if link.Scheme() == "" && link.Path() != "" {
 			target := link.Path()
@@ -179,9 +173,17 @@ func main() {
 				target = filepath.Join(currentDir, target)
 			}
 			if info, err := os.Stat(target); err == nil && !info.IsDir() {
-				
-				fmt.Println("Opening file:", target)
-				_ = exec.Command("xdg-open", target).Run()
+				if strings.EqualFold(filepath.Ext(target), ".md") {
+					if _, err := openMarkdown(target); err == nil {
+						if link.HasFragment() {
+							browser.ScrollToAnchor(link.Fragment())
+						}
+						return
+					}
+				} else {
+					_ = exec.Command("xdg-open", target).Start()
+					return
+				}
 			}
 		}
 		qt6.QDesktopServices_OpenUrl(link)
@@ -191,6 +193,12 @@ func main() {
 	shortcut.OnActivated(func() {
 		qt6.QCoreApplication_Quit()
 	})
+
+	// back := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+z"), browser.QObject)
+	// back.OnActivated(func() {
+	// 	fmt.Println("Ctrl+Z pressed, going back")
+	// 	browser.Backward()
+	// })
 
 	browser.Show()
 	qt6.QApplication_Exec()
