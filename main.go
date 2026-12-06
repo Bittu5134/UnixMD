@@ -131,7 +131,9 @@ func main() {
 	browser.SetOpenLinks(false)
 
 	var currentDir string
-	openMarkdown := func(path string) ([]byte, error) {
+	history := []string{}
+	historyIndex := 0
+	openMarkdown := func(path string, addToHistory bool) ([]byte, error) {
 		source, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
@@ -144,10 +146,14 @@ func main() {
 		browser.SetSearchPaths([]string{currentDir})
 		browser.SetHtml(loadHTML(buf.String(), currentDir))
 		updateMargins(browser, true)
+		if addToHistory {
+			history = append(history, path)
+			historyIndex = len(history) - 1
+		}
 		return buf.Bytes(), nil
 	}
 
-	rendered, err := openMarkdown("./temp/README.md")
+	rendered, err := openMarkdown("./temp/README.md", true)
 	if err != nil {
 		panic(err)
 	}
@@ -174,7 +180,7 @@ func main() {
 			}
 			if info, err := os.Stat(target); err == nil && !info.IsDir() {
 				if strings.EqualFold(filepath.Ext(target), ".md") {
-					if _, err := openMarkdown(target); err == nil {
+					if _, err := openMarkdown(target, true); err == nil {
 						if link.HasFragment() {
 							browser.ScrollToAnchor(link.Fragment())
 						}
@@ -194,11 +200,25 @@ func main() {
 		qt6.QCoreApplication_Quit()
 	})
 
-	// back := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+z"), browser.QObject)
-	// back.OnActivated(func() {
-	// 	fmt.Println("Ctrl+Z pressed, going back")
-	// 	browser.Backward()
-	// })
+	back := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+z"), browser.QObject)
+	back.OnActivated(func() {
+		if historyIndex > 0 {
+			historyIndex--
+			if _, err := openMarkdown(history[historyIndex], false); err == nil {
+				fmt.Println("Going back:", history)
+			}
+		}
+	})
+
+	forward := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+y"), browser.QObject)
+	forward.OnActivated(func() {
+		if historyIndex < len(history)-1 {
+			historyIndex++
+			if _, err := openMarkdown(history[historyIndex], false); err == nil {
+				fmt.Println("Going forward:", history)
+			}
+		}
+	})
 
 	browser.Show()
 	qt6.QApplication_Exec()
