@@ -93,14 +93,21 @@ func loadHTML(body, baseDir string) string {
 	}
 	return clean
 }
+var lastSidePad = -1
 
-func updateMargins(browser *qt6.QTextBrowser) {
+func updateMargins(browser *qt6.QTextBrowser, force bool) {
 	sidePad := minSidePad
 	if pad := (browser.Viewport().Width() - maxContentWidth) / 2; pad > sidePad {
 		sidePad = pad
 	}
+	if !force && sidePad == lastSidePad {
+		return
+	}
+	lastSidePad = sidePad
+
 	root := browser.Document().RootFrame()
 	f := root.FrameFormat()
+	defer f.Delete()
 	f.SetTopMargin(24)
 	f.SetBottomMargin(24)
 	f.SetLeftMargin(float64(sidePad))
@@ -136,7 +143,7 @@ func main() {
 		currentDir = filepath.Dir(path)
 		browser.SetSearchPaths([]string{currentDir})
 		browser.SetHtml(loadHTML(buf.String(), currentDir))
-		updateMargins(browser)
+		updateMargins(browser, true)
 		return buf.Bytes(), nil
 	}
 
@@ -151,7 +158,7 @@ func main() {
 
 	browser.OnResizeEvent(func(super func(e *qt6.QResizeEvent), e *qt6.QResizeEvent) {
 		super(e)
-		updateMargins(browser)
+		updateMargins(browser, false)
 	})
 	browser.OnAnchorClicked(func(link *qt6.QUrl) {
 		if link.Scheme() == "" && link.Path() == "" && link.HasFragment() {
@@ -175,12 +182,6 @@ func main() {
 				
 				fmt.Println("Opening file:", target)
 				_ = exec.Command("xdg-open", target).Run()
-				// if _, err := openMarkdown(target); err == nil {
-				// 	if link.HasFragment() {
-				// 		browser.ScrollToAnchor(link.Fragment())
-				// 	}
-				// 	return
-				// }
 			}
 		}
 		qt6.QDesktopServices_OpenUrl(link)

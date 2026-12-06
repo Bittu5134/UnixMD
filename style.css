@@ -9,6 +9,7 @@ body {
 
 img {
   vertical-align: top;
+  max-width: 90%;
 }
 
 /* Headings */
