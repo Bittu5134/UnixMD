@@ -55,6 +55,7 @@ var (
 	imgWidthCache        = map[string]int{}
 	appPrefix, appSuffix string
 	defaultStyleSheet    string
+	zoomValue            = 0
 
 	fhlExt = &fhlmd.Extension{}
 
@@ -519,12 +520,35 @@ func openWindow(inputFile string) {
 	}, "Ctrl+W")
 
 	bind(func() {
+		browser.ZoomIn()
+		zoomValue++
+	}, "Ctrl+=")
+
+	bind(func() {
+		browser.ZoomOut()
+		zoomValue--
+	}, "Ctrl+-")
+
+	bind(func() {
+		if zoomValue > 0 {
+			for i := 0; i < zoomValue; i++ {
+				browser.ZoomOut()
+			}
+		} else if zoomValue < 0 {
+			for i := 0; i < -zoomValue; i++ {
+				browser.ZoomIn()
+			}
+		}
+		zoomValue = 0
+	}, "Ctrl+0")
+
+	bind(func() {
 		if browser.IsFullScreen() {
 			browser.ShowNormal()
 		} else {
 			browser.ShowFullScreen()
 		}
-	}, "Ctrl+Shift+F", "F11")
+	}, "Ctrl+F", "F11")
 
 	bind(func() {
 		if historyIndex > 0 {
@@ -559,14 +583,90 @@ func openWindow(inputFile string) {
 	browser.Show()
 }
 
+func openHome() {
+	home := qt6.NewQWidget2()
+	home.SetWindowTitle("UnixMD")
+	home.Resize(800, 600)
+	home.SetAttribute(qt6.WA_DeleteOnClose)
+
+	openFile := func() {
+		path := qt6.QFileDialog_GetOpenFileName4(
+			home,
+			"Open Markdown File",
+			"",
+			"Markdown Files (*.md *.markdown);;All Files (*)",
+		)
+		if path != "" {
+			openWindow(path)
+			home.Close()
+		}
+	}
+
+	// Layout
+	layout := qt6.NewQVBoxLayout(home)
+	layout.SetContentsMargins(48, 48, 48, 36)
+	layout.SetSpacing(10)
+
+	title := qt6.NewQLabel3("UnixMD")
+	title.SetAlignment(qt6.AlignCenter)
+	title.SetStyleSheet("font-size: 32px; font-weight: bold;")
+
+	sub := qt6.NewQLabel3("Drop a Markdown file here or open one below")
+	sub.SetAlignment(qt6.AlignCenter)
+	sub.SetStyleSheet("font-size: 14px; color: gray;")
+
+	openBtn := qt6.NewQPushButton3("Open File")
+	openBtn.SetFixedSize2(220, 48)
+	openBtn.SetCursor(qt6.NewQCursor2(qt6.PointingHandCursor))
+	openBtn.SetStyleSheet("font-size: 15px; font-weight: 600;")
+	openBtn.OnClicked(openFile)
+
+	keys := qt6.NewQLabel3(`
+		<table cellspacing="6" style="font-size: 12px; color: gray;">
+			<tr><td align="right"><b>Ctrl+O</b></td><td>Open File</td><td width="24"></td><td align="right"><b>Ctrl+Z / Y</b></td><td>Back / Forward</td></tr>
+			<tr><td align="right"><b>Ctrl+W</b></td><td>Close Window</td><td></td><td align="right"><b>Ctrl+H</b></td><td>Home</td></tr>
+			<tr><td align="right"><b>Ctrl+Q</b></td><td>Quit</td><td></td><td align="right"><b>Ctrl+= / -</b></td><td>Zoom In / Out</td></tr>
+			<tr><td align="right"><b>F11</b></td><td>Fullscreen</td><td></td><td align="right"><b>Ctrl+0</b></td><td>Reset Zoom</td></tr>
+		</table>
+	`)
+	keys.SetAlignment(qt6.AlignCenter)
+
+	layout.AddStretch()
+	layout.AddWidget(title.QWidget)
+	layout.AddWidget(sub.QWidget)
+	layout.AddSpacing(18)
+	layout.AddWidget3(openBtn.QWidget, 0, qt6.AlignHCenter)
+	layout.AddStretch()
+	layout.AddWidget(keys.QWidget)
+
+	// Shortcuts
+	bind := func(fn func(), key string) {
+		seq := qt6.NewQKeySequence2(key)
+		sc := qt6.NewQShortcut2(seq, home.QObject)
+		seq.Delete()
+		sc.OnActivated(fn)
+	}
+	bind(openFile, "Ctrl+O")
+	bind(func() { home.Close() }, "Ctrl+W")
+	bind(func() { qt6.QCoreApplication_Quit() }, "Ctrl+Q")
+
+	home.Show()
+}
+
 func main() {
 	qt6.NewQApplication(os.Args)
 
-	inputFile := "./temp/README.md"
+	// inputFile := "./temp/README.md"
+	inputFile := ""
 	if len(os.Args) > 1 {
 		inputFile = os.Args[1]
 	}
 
-	openWindow(inputFile)
+	if inputFile != "" {
+		openWindow(inputFile)
+	} else {
+		fmt.Println("No File Specified, Opening Home Window")
+		openHome()
+	}
 	qt6.QApplication_Exec()
 }
