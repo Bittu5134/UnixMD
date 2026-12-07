@@ -93,14 +93,6 @@ hr {
   margin: 2em 0;
 }
 
-blockquote {
-  margin: 0 0 1.1em 0;
-  padding: 0.2em 1em;
-  color: #9198a1;
-  border-left: 0.27em solid #3d444d;
-  background-color: #11161d;
-}
-
 /* Lists */
 ul,
 ol {
@@ -302,50 +294,76 @@ th {
   padding-top: 1em;
 }
 
-/* GitHub alerts */
-.markdown-alert {
-  padding: 0.6em 1em;
-  margin-bottom: 1.1em;
-  border-left: 0.27em solid #3d444d;
+/* Blockquotes */
+table.quote {
+  border-collapse: collapse;
+  margin: 0 0 1.1em 0;
+}
+
+table.quote td {
   background-color: #11161d;
+  border: none;
+  border-left: 0.27em solid #3d444d;
+  padding: 0.5em 1em;
+  color: #9198a1;
+}
+
+table.quote p {
+  margin-top: 0;
+  margin-bottom: 0.4em;
+}
+
+/* GitHub alerts: cell-based box with a colored left accent */
+table.alert {
+  border-collapse: collapse;
+  margin: 0 0 1.1em 0;
+}
+
+table.alert td {
+  background-color: #11161d;
+  border: none;
+  border-left: 0.27em solid #3d444d;
+  padding: 0.6em 1em;
+  color: #e6edf3;
+}
+
+table.alert p {
+  margin-top: 0;
+  margin-bottom: 0.4em;
+}
+
+table.alert-note td {
+  border-left-color: #1f6feb;
+}
+table.alert-important td {
+  border-left-color: #8957e5;
+}
+table.alert-warning td {
+  border-left-color: #9e6a03;
+}
+table.alert-tip td {
+  border-left-color: #238636;
+}
+table.alert-caution td {
+  border-left-color: #da3633;
+}
+
+table.alert-note .markdown-alert-title {
+  color: #4493f8;
+}
+table.alert-important .markdown-alert-title {
+  color: #ab7df8;
+}
+table.alert-warning .markdown-alert-title {
+  color: #d29922;
+}
+table.alert-tip .markdown-alert-title {
+  color: #3fb950;
+}
+table.alert-caution .markdown-alert-title {
+  color: #f85149;
 }
 
 .markdown-alert-title {
   font-weight: 600;
-  margin-bottom: 0.3em;
-}
-
-.markdown-alert-note {
-  border-left-color: #1f6feb;
-}
-.markdown-alert-note .markdown-alert-title {
-  color: #4493f8;
-}
-
-.markdown-alert-important {
-  border-left-color: #8957e5;
-}
-.markdown-alert-important .markdown-alert-title {
-  color: #ab7df8;
-}
-
-.markdown-alert-warning {
-  border-left-color: #9e6a03;
-}
-.markdown-alert-warning .markdown-alert-title {
-  color: #d29922;
-}
-
-.markdown-alert-tip {
-  border-left-color: #238636;
-}
-.markdown-alert-tip .markdown-alert-title {
-  color: #3fb950;
-}
-
-.markdown-alert-caution {
-  border-left-color: #da3633;
-}
-.markdown-alert-caution .markdown-alert-title {
-  color: #f85149;
 }

@@ -3,19 +3,19 @@ package main
 import (
 	"embed"
 	"fmt"
+	"github.com/mappu/miqt/qt6"
+	_ "github.com/toshi-kuji/fasthighlight/lang/all"
+	fhlmd "github.com/toshi-kuji/fasthighlight/markdown/v2"
+	"github.com/yuin/goldmark-alert"
+	"github.com/yuin/goldmark/v2/extension"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer/html"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
-	"github.com/mappu/miqt/qt6"
-	"github.com/yuin/goldmark-alert"
-	_ "github.com/toshi-kuji/fasthighlight/lang/all"
-	fhlmd "github.com/toshi-kuji/fasthighlight/markdown/v2"
-	"github.com/yuin/goldmark/v2/extension"
-	"github.com/yuin/goldmark/v2/parser"
-	"github.com/yuin/goldmark/v2/renderer/html"
 )
 
 // Embedded Assets
@@ -41,6 +41,8 @@ var (
 	imgTagRegex        = regexp.MustCompile(`<img\b[^>]*>`)
 	imgSrcRegex        = regexp.MustCompile(`\bsrc="([^"]+)"`)
 	imgWidthRegex      = regexp.MustCompile(`\bwidth="([^"]*)"`)
+	alertRegex         = regexp.MustCompile(`(?s)<div class="markdown-alert markdown-alert-(\w+)">(.*?)</div>`)
+	alertSVGRegex      = regexp.MustCompile(`(?s)<svg.*?</svg>`)
 
 	imgWidthCache        = map[string]int{}
 	appPrefix, appSuffix string
@@ -130,6 +132,17 @@ func loadHTML(body string) string {
 	clean := body
 	if strings.Contains(clean, `id="fn`) {
 		clean = fnIDRegex.ReplaceAllString(clean, `<$1 id="$2"><a name="$2"></a>`)
+	}
+	if strings.Contains(clean, "markdown-alert") {
+		clean = alertRegex.ReplaceAllStringFunc(clean, func(m string) string {
+			sub := alertRegex.FindStringSubmatch(m)
+			inner := alertSVGRegex.ReplaceAllString(sub[2], "")
+			return `<table class="alert alert-` + sub[1] + `" width="100%"><tr><td>` + inner + `</td></tr></table>`
+		})
+	}
+	if strings.Contains(clean, "<blockquote>") {
+		clean = strings.ReplaceAll(clean, "<blockquote>", `<table class="quote" width="100%"><tr><td>`)
+		clean = strings.ReplaceAll(clean, "</blockquote>", `</td></tr></table>`)
 	}
 	if strings.Contains(clean, "<pre") {
 		clean = preBlockRegex.ReplaceAllStringFunc(clean, func(block string) string {
