@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-
 	"github.com/mappu/miqt/qt6"
+	"github.com/yuin/goldmark-alert"
 	_ "github.com/toshi-kuji/fasthighlight/lang/all"
 	fhlmd "github.com/toshi-kuji/fasthighlight/markdown/v2"
 	"github.com/yuin/goldmark/v2/extension"
@@ -51,6 +51,7 @@ var (
 	mdParser = parser.New(
 		parser.WithAutoHeadingID(),
 		parser.WithExtensions(
+			alert.NewParser(),
 			extension.NewGFMParser(),
 			extension.NewFootnoteParser(),
 			extension.NewDefinitionListParser(),
@@ -62,6 +63,7 @@ var (
 	mdRenderer = html.New(
 		html.WithUnsafe(),
 		html.WithExtensions(
+			alert.NewHTMLRenderer(),
 			extension.NewGFMHTMLRenderer(),
 			extension.NewFootnoteHTMLRenderer(),
 			extension.NewDefinitionListHTMLRenderer(),
@@ -135,6 +137,7 @@ func loadHTML(body string) string {
 			return `<table class="code-block" width="100%"><tr><td>` + block + `</td></tr></table>`
 		})
 	}
+	os.WriteFile("temp/README.html", []byte(appPrefix+clean+appSuffix), 0644)
 	return appPrefix + clean + appSuffix
 }
 
