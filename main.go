@@ -24,11 +24,6 @@ import (
 	"github.com/yuin/goldmark/v2/renderer/html"
 )
 
-// Embedded Assets
-
-//go:embed app.html style.css
-var embeddedAssets embed.FS
-
 // Configuration
 
 const (
@@ -39,6 +34,9 @@ const (
 	imagePollMs     = 100
 	imageCacheDir   = "unixmd-cache"
 )
+
+//go:embed app.html style.css
+var embeddedAssets embed.FS
 
 // Regexes, Caches & Markdown Parser
 
@@ -84,9 +82,6 @@ var (
 	)
 
 	httpClient = &http.Client{Timeout: 10 * time.Second}
-
-	imageDone  = make(chan imageReady, 64)
-	pendingImg = map[string]bool{}
 )
 
 type imageReady struct {
@@ -106,83 +101,92 @@ func init() {
 	}
 }
 
-
-func fetchRemoteImage(url, cacheDir string) (string, error) {
+func cachedImagePath(url, cacheDir string) string {
 	sum := sha256.Sum256([]byte(url))
 	ext := filepath.Ext(strings.SplitN(filepath.Base(url), "?", 2)[0])
 	if ext == "" {
 		ext = ".img"
 	}
-	local := filepath.Join(cacheDir, hex.EncodeToString(sum[:])+ext)
+	return filepath.Join(cacheDir, hex.EncodeToString(sum[:])+ext)
+}
 
-	if _, err := os.Stat(local); err == nil {
-		return local, nil
-	}
+func fetchRemoteImage(url, cacheDir, local string) error {
 	if err := os.MkdirAll(cacheDir, 0755); err != nil {
-		return "", err
+		return err
 	}
 
 	resp, err := httpClient.Get(url)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("remote image %s: %s", url, resp.Status)
+		return fmt.Errorf("remote image %s: %s", url, resp.Status)
 	}
 
 	tmp, err := os.CreateTemp(cacheDir, "dl-*")
 	if err != nil {
-		return "", err
+		return err
 	}
 	tmpName := tmp.Name()
 	if _, err := io.Copy(tmp, resp.Body); err != nil {
 		tmp.Close()
 		os.Remove(tmpName)
-		return "", err
+		return err
 	}
 	tmp.Close()
 	if err := os.Rename(tmpName, local); err != nil {
 		os.Remove(tmpName)
-		return "", err
+		return err
 	}
-	return local, nil
+	return nil
 }
 
-func startRemoteDownloads(body, cacheDir string) {
+func startRemoteDownloads(body, cacheDir string, pending map[string]bool, resolved map[string]string, done chan<- imageReady) {
+	if !strings.Contains(body, "<img") {
+		return
+	}
 	for _, m := range remoteImgRegex.FindAllStringSubmatch(body, -1) {
 		url := m[1]
-		if pendingImg[url] {
+		if _, ok := resolved[url]; ok || pending[url] {
 			continue
 		}
-		pendingImg[url] = true
-		go func(u string) {
-			local, err := fetchRemoteImage(u, cacheDir)
-			imageDone <- imageReady{url: u, local: local, err: err}
-		}(url)
-	}
-}
-
-func swapRemoteSrc(body string, resolved map[string]string) string {
-	if len(resolved) == 0 {
-		return body
-	}
-	return remoteImgRegex.ReplaceAllStringFunc(body, func(tag string) string {
-		m := remoteImgRegex.FindStringSubmatch(tag)
-		if local, ok := resolved[m[1]]; ok {
-			return strings.Replace(tag, `src="`+m[1]+`"`, `src="`+local+`"`, 1)
+		local := cachedImagePath(url, cacheDir)
+		if _, err := os.Stat(local); err == nil {
+			resolved[url] = local
+			continue
 		}
-		return tag
-	})
+		pending[url] = true
+		go func(u, dst string) {
+			err := fetchRemoteImage(u, cacheDir, dst)
+			done <- imageReady{url: u, local: dst, err: err}
+		}(url, local)
+	}
 }
 
 // HTML & Image Processing
 
-func capImageWidths(body, baseDir string, maxWidth int) string {
+func capImageWidths(body, baseDir string, resolved map[string]string, maxWidth int) string {
 	if !strings.Contains(body, "<img") {
 		return body
 	}
 	return imgTagRegex.ReplaceAllStringFunc(body, func(tag string) string {
+		srcIdx := imgSrcRegex.FindStringSubmatchIndex(tag)
+		if srcIdx == nil {
+			return tag
+		}
+		src := tag[srcIdx[2]:srcIdx[3]]
+
+		var imgPath string
+		if local, ok := resolved[src]; ok {
+			tag = tag[:srcIdx[2]] + local + tag[srcIdx[3]:]
+			imgPath = local
+		} else if strings.Contains(src, "://") {
+			return tag
+		} else {
+			imgPath = filepath.Join(baseDir, src)
+		}
+
 		wIdx := imgWidthRegex.FindStringSubmatchIndex(tag)
 		if wIdx != nil && wIdx[2] != wIdx[3] {
 			if explicit, err := strconv.Atoi(tag[wIdx[2]:wIdx[3]]); err != nil || explicit <= maxWidth {
@@ -191,12 +195,6 @@ func capImageWidths(body, baseDir string, maxWidth int) string {
 			return tag[:wIdx[2]] + strconv.Itoa(maxWidth) + tag[wIdx[3]:]
 		}
 
-		src := imgSrcRegex.FindStringSubmatch(tag)
-		if len(src) < 2 || strings.Contains(src[1], "://") {
-			return tag
-		}
-
-		imgPath := filepath.Join(baseDir, src[1])
 		width, ok := imgWidthCache[imgPath]
 		if !ok {
 			r := qt6.NewQImageReader3(imgPath)
@@ -219,17 +217,34 @@ func capImageWidths(body, baseDir string, maxWidth int) string {
 	})
 }
 
+func formatAlerts(body string) string {
+	matches := alertRegex.FindAllStringSubmatchIndex(body, -1)
+	if len(matches) == 0 {
+		return body
+	}
+	var out strings.Builder
+	out.Grow(len(body))
+	last := 0
+	for _, m := range matches {
+		out.WriteString(body[last:m[0]])
+		out.WriteString(`<table class="alert alert-`)
+		out.WriteString(body[m[2]:m[3]])
+		out.WriteString(`" width="100%"><tr><td>`)
+		out.WriteString(alertSVGRegex.ReplaceAllString(body[m[4]:m[5]], ""))
+		out.WriteString(`</td></tr></table>`)
+		last = m[1]
+	}
+	out.WriteString(body[last:])
+	return out.String()
+}
+
 func loadHTML(body string) string {
 	clean := body
 	if strings.Contains(clean, `id="fn`) {
 		clean = fnIDRegex.ReplaceAllString(clean, `<$1 id="$2"><a name="$2"></a>`)
 	}
 	if strings.Contains(clean, "markdown-alert") {
-		clean = alertRegex.ReplaceAllStringFunc(clean, func(m string) string {
-			sub := alertRegex.FindStringSubmatch(m)
-			inner := alertSVGRegex.ReplaceAllString(sub[2], "")
-			return `<table class="alert alert-` + sub[1] + `" width="100%"><tr><td>` + inner + `</td></tr></table>`
-		})
+		clean = formatAlerts(clean)
 	}
 	if strings.Contains(clean, "<blockquote>") {
 		clean = strings.ReplaceAll(clean, "<blockquote>", `<table class="quote" width="100%"><tr><td>`)
@@ -280,6 +295,7 @@ func openWindow(inputFile string) {
 	var (
 		currentDir       string
 		currentBody      string
+		hasImages        bool
 		watchedFile      string
 		pendingReload    string
 		lastSidePad      = -1
@@ -287,11 +303,19 @@ func openWindow(inputFile string) {
 		history          = []string{}
 		historyIndex     = -1
 		resolved         = map[string]string{} // remote URL -> local path
+		pendingImg       = map[string]bool{}
+		imageDone        = make(chan imageReady, 64)
 	)
 
 	cacheDir := filepath.Join(os.TempDir(), imageCacheDir)
 
 	// Layout & Document Helpers
+
+	preserveScroll := func(fn func()) {
+		pos := browser.VerticalScrollBar().Value()
+		fn()
+		browser.VerticalScrollBar().SetValue(pos)
+	}
 
 	contentWidth := func() int {
 		w := browser.Viewport().Width() - minSidePad*2
@@ -320,9 +344,7 @@ func openWindow(inputFile string) {
 	}
 
 	display := func() {
-		body := swapRemoteSrc(currentBody, resolved)
-		browser.SetSearchPaths([]string{currentDir})
-		browser.SetHtml(capImageWidths(body, currentDir, lastContentWidth))
+		browser.SetHtml(capImageWidths(currentBody, currentDir, resolved, lastContentWidth))
 		updateMargins(true)
 	}
 
@@ -360,8 +382,17 @@ func openWindow(inputFile string) {
 		currentDir = filepath.Dir(absPath)
 		lastContentWidth = contentWidth()
 		currentBody = loadHTML(buf.String())
-		startRemoteDownloads(currentBody, cacheDir)
+		hasImages = strings.Contains(currentBody, "<img")
+
+		browser.SetSearchPaths([]string{currentDir})
+		startRemoteDownloads(currentBody, cacheDir, pendingImg, resolved, imageDone)
+		if len(pendingImg) > 0 && !imagePoll.IsActive() {
+			imagePoll.Start(imagePollMs)
+		}
 		display()
+		if !hasImages {
+			currentBody = ""
+		}
 
 		if addToHistory {
 			history = append(history[:historyIndex+1], absPath)
@@ -374,19 +405,17 @@ func openWindow(inputFile string) {
 
 	resizeTimer.OnTimeout(func() {
 		cw := contentWidth()
-		if cw == lastContentWidth {
+		if !hasImages || cw == lastContentWidth {
 			return
 		}
 		lastContentWidth = cw
-		pos := browser.VerticalScrollBar().Value()
-		display()
-		browser.VerticalScrollBar().SetValue(pos)
+		preserveScroll(display)
 	})
 
 	browser.OnResizeEvent(func(super func(e *qt6.QResizeEvent), e *qt6.QResizeEvent) {
 		super(e)
 		updateMargins(false)
-		if currentBody != "" {
+		if hasImages {
 			resizeTimer.Start(resizeDebounce)
 		}
 	})
@@ -395,17 +424,15 @@ func openWindow(inputFile string) {
 		if pendingReload == "" {
 			return
 		}
-		pos := browser.VerticalScrollBar().Value()
-		if _, err := openMarkdown(pendingReload, false); err != nil {
-			fmt.Fprintf(os.Stderr, "Error reloading %s: %v\n", pendingReload, err)
-			return
-		}
-		browser.VerticalScrollBar().SetValue(pos)
+		preserveScroll(func() {
+			if _, err := openMarkdown(pendingReload, false); err != nil {
+				fmt.Fprintf(os.Stderr, "Error reloading %s: %v\n", pendingReload, err)
+			}
+		})
 	})
 
 	watcher.OnFileChanged(func(path string) {
 		pendingReload = path
-		
 		if len(watcher.Files()) == 0 {
 			watcher.AddPath(path)
 		}
@@ -429,13 +456,13 @@ func openWindow(inputFile string) {
 				break drain
 			}
 		}
-		if changed && currentBody != "" {
-			pos := browser.VerticalScrollBar().Value()
-			display()
-			browser.VerticalScrollBar().SetValue(pos)
+		if len(pendingImg) == 0 {
+			imagePoll.Stop()
+		}
+		if changed && hasImages {
+			preserveScroll(display)
 		}
 	})
-	imagePoll.Start(imagePollMs)
 
 	browser.OnAnchorClicked(func(link *qt6.QUrl) {
 		if link.Scheme() == "" && link.Path() == "" && link.HasFragment() {
