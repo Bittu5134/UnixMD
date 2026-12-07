@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"embed"
 	"fmt"
 	"os"
 	"os/exec"
@@ -9,7 +10,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"embed"
 
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/mappu/miqt/qt6"
@@ -124,7 +124,7 @@ func openWindow(inputFile string) {
 	// Window & Widget Setup
 
 	browser := qt6.NewQTextBrowser2()
-	browser.SetWindowTitle(filepath.Base(inputFile) + " — UnixMD" )
+	browser.SetWindowTitle(filepath.Base(inputFile) + " — UnixMD")
 	browser.Resize(800, 600)
 	browser.Document().SetDocumentMargin(0)
 	if css, err := embeddedAssets.ReadFile("style.css"); err == nil {
@@ -280,38 +280,49 @@ func openWindow(inputFile string) {
 
 	// Shortcuts
 
+	bind := func(fn func(), keys ...string) {
+		for _, k := range keys {
+			sc := qt6.NewQShortcut2(qt6.NewQKeySequence2(k), browser.QObject)
+			sc.OnActivated(fn)
+		}
+	}
+
 	quit := qt6.NewQShortcut2(qt6.NewQKeySequence6(qt6.QKeySequence__Quit), browser.QObject)
 	quit.OnActivated(func() {
 		qt6.QCoreApplication_Quit()
 	})
 
-	close := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+w"), browser.QObject)
-	close.OnActivated(func() {
+	bind(func() {
 		browser.Close()
-	})
+	}, "Ctrl+W")
 
-	back := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+z"), browser.QObject)
-	back.OnActivated(func() {
+	bind(func() {
+		if browser.IsFullScreen() {
+			browser.ShowNormal()
+		} else {
+			browser.ShowFullScreen()
+		}
+		}, "Ctrl+Shift+F", "F11")
+
+	bind(func() {
 		if historyIndex > 0 {
 			historyIndex--
 			_, _ = openMarkdown(history[historyIndex], false)
 		}
-	})
+	}, "Ctrl+Z", "Alt+Left", "Backspace")
 
-	forward := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+y"), browser.QObject)
-	forward.OnActivated(func() {
+	bind(func() {
 		if historyIndex < len(history)-1 {
 			historyIndex++
 			_, _ = openMarkdown(history[historyIndex], false)
 		}
-	})
+	}, "Ctrl+Y", "Alt+Right")
 
-	home := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+h"), browser.QObject)
-	home.OnActivated(func() {
+	bind(func() {
 		if len(history) > 0 && history[historyIndex] != history[0] {
 			_, _ = openMarkdown(history[0], true)
 		}
-	})
+	}, "Ctrl+H", "Alt+Home")
 
 	// Initial Load & Show
 
