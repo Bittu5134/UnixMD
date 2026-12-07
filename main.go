@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"embed"
 
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/mappu/miqt/qt6"
@@ -18,6 +19,11 @@ import (
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer/html"
 )
+
+// Embedded Assets
+
+//go:embed app.html style.css
+var embeddedAssets embed.FS
 
 // Configuration
 
@@ -108,7 +114,7 @@ func loadHTML(body, baseDir string, maxWidth int) string {
 		return `<table class="code-block" width="100%"><tr><td>` + block + `</td></tr></table>`
 	})
 
-	if tpl, err := os.ReadFile("./app.html"); err == nil {
+	if tpl, err := embeddedAssets.ReadFile("app.html"); err == nil {
 		return strings.Replace(string(tpl), "[[DATA]]", clean, 1)
 	}
 	return clean
@@ -118,10 +124,10 @@ func openWindow(inputFile string) {
 	// Window & Widget Setup
 
 	browser := qt6.NewQTextBrowser2()
-	browser.SetWindowTitle("UnixMD")
+	browser.SetWindowTitle(filepath.Base(inputFile) + " — UnixMD" )
 	browser.Resize(800, 600)
 	browser.Document().SetDocumentMargin(0)
-	if css, err := os.ReadFile("./style.css"); err == nil {
+	if css, err := embeddedAssets.ReadFile("style.css"); err == nil {
 		browser.Document().SetDefaultStyleSheet(string(css))
 	}
 	browser.SetAttribute(qt6.WA_DeleteOnClose)
