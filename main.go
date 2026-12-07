@@ -115,6 +115,8 @@ func loadHTML(body, baseDir string, maxWidth int) string {
 }
 
 func openWindow(inputFile string) {
+	// Window & Widget Setup
+
 	browser := qt6.NewQTextBrowser2()
 	browser.SetWindowTitle("UnixMD")
 	browser.Resize(800, 600)
@@ -128,9 +130,34 @@ func openWindow(inputFile string) {
 	browser.SetOpenExternalLinks(false)
 	browser.SetOpenLinks(false)
 
-	// Layout & Margins
+	resizeTimer := qt6.NewQTimer()
+	resizeTimer.SetSingleShot(true)
+	resizeTimer.SetParent(browser.QObject)
 
-	lastSidePad := -1
+	watcher := qt6.NewQFileSystemWatcher()
+	watcher.SetParent(browser.QObject)
+
+	// State
+
+	var (
+		currentDir       string
+		currentBody      string
+		lastSidePad      = -1
+		lastContentWidth = -1
+		history          = []string{}
+		historyIndex     = -1
+	)
+
+	// Layout & Document Helpers
+
+	contentWidth := func() int {
+		w := browser.Viewport().Width() - minSidePad*2
+		if w > maxContentWidth {
+			return maxContentWidth
+		}
+		return max(w, 1)
+	}
+
 	updateMargins := func(force bool) {
 		sidePad := minSidePad
 		if pad := (browser.Viewport().Width() - maxContentWidth) / 2; pad > sidePad {
@@ -148,41 +175,6 @@ func openWindow(inputFile string) {
 		f.SetRightMargin(float64(sidePad))
 		root.SetFrameFormat(f)
 	}
-
-	// State & Resize Debouncing
-
-	var currentDir, currentBody string
-	lastContentWidth := -1
-
-	contentWidth := func() int {
-		w := browser.Viewport().Width() - minSidePad*2
-		if w > maxContentWidth {
-			return maxContentWidth
-		}
-		return max(w, 1)
-	}
-
-	resizeTimer := qt6.NewQTimer()
-	resizeTimer.SetSingleShot(true)
-	resizeTimer.SetParent(browser.QObject)
-	resizeTimer.OnTimeout(func() {
-		cw := contentWidth()
-		if currentBody == "" || cw == lastContentWidth {
-			return
-		}
-		lastContentWidth = cw
-		pos := browser.VerticalScrollBar().Value()
-		browser.SetHtml(loadHTML(currentBody, currentDir, cw))
-		updateMargins(true)
-		browser.VerticalScrollBar().SetValue(pos)
-	})
-
-	// Document Loading & History
-
-	watcher := qt6.NewQFileSystemWatcher()
-	watcher.SetParent(browser.QObject)
-	history := []string{}
-	historyIndex := -1
 
 	openMarkdown := func(path string, addToHistory bool) ([]byte, error) {
 		absPath, err := filepath.Abs(path)
@@ -219,15 +211,19 @@ func openWindow(inputFile string) {
 		return buf.Bytes(), nil
 	}
 
-	rendered, err := openMarkdown(inputFile, true)
-	if err != nil {
-		fmt.Println("Error opening file:", err)
-		browser.Delete()
-		return
-	}
-	fmt.Println("UnixMD Started. Rendering:", len(rendered), "bytes of", currentDir)
-
 	// Event Handlers
+
+	resizeTimer.OnTimeout(func() {
+		cw := contentWidth()
+		if currentBody == "" || cw == lastContentWidth {
+			return
+		}
+		lastContentWidth = cw
+		pos := browser.VerticalScrollBar().Value()
+		browser.SetHtml(loadHTML(currentBody, currentDir, cw))
+		updateMargins(true)
+		browser.VerticalScrollBar().SetValue(pos)
+	})
 
 	browser.OnResizeEvent(func(super func(e *qt6.QResizeEvent), e *qt6.QResizeEvent) {
 		super(e)
@@ -268,8 +264,6 @@ func openWindow(inputFile string) {
 		}
 		qt6.QDesktopServices_OpenUrl(link)
 	})
-
-	// File Watcher
 
 	watcher.OnFileChanged(func(path string) {
 		pos := browser.VerticalScrollBar().Value()
@@ -321,20 +315,27 @@ func openWindow(inputFile string) {
 		}
 	})
 
-	// Start App
+	// Initial Load & Show
+
+	rendered, err := openMarkdown(inputFile, true)
+	if err != nil {
+		fmt.Println("Error opening file:", err)
+		browser.Delete()
+		return
+	}
+	fmt.Println("UnixMD Started. Rendering:", len(rendered), "bytes of", currentDir)
 
 	browser.Show()
 }
 
 func main() {
-	// App & Window Setup
-
 	qt6.NewQApplication(os.Args)
 
 	inputFile := "./temp/README.md"
 	if len(os.Args) > 1 {
 		inputFile = os.Args[1]
 	}
+
 	openWindow(inputFile)
 	qt6.QApplication_Exec()
 }
