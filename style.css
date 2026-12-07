@@ -1,4 +1,6 @@
-/* Qt 6 QTextDocument stylesheet: GitHub dark markdown look, refined */
+/* Qt 6 QTextDocument stylesheet: GitHub dark markdown look.
+   Sizes, spacing and borders use em so they scale with QTextBrowser zoom.
+   Colors stay fixed because zoom doesn't affect them. */
 
 body {
   font-family:
@@ -8,10 +10,8 @@ body {
     Helvetica,
     Arial,
     sans-serif;
-  font-size: 15px;
   color: #e6edf3;
   background-color: #0d1117;
-  /* line-height: 1.6; */
 }
 
 img {
@@ -29,20 +29,19 @@ h6 {
   font-weight: 600;
   margin-top: 1.6em;
   margin-bottom: 0.7em;
-  line-height: 1.25;
 }
 
 h1 {
-  font-size: 2.1em;
+  font-size: 2em;
   margin-top: 0;
   padding-bottom: 0.35em;
-  border-bottom: 1px solid #30363d;
+  border-bottom: 0.07em solid #30363d;
 }
 
 h2 {
-  font-size: 1.55em;
+  font-size: 1.5em;
   padding-bottom: 0.35em;
-  border-bottom: 1px solid #21262d;
+  border-bottom: 0.07em solid #21262d;
 }
 
 h3 {
@@ -58,13 +57,11 @@ h4 {
 h5 {
   font-size: 0.9em;
   color: #9198a1;
-  text-transform: uppercase;
 }
 
 h6 {
   font-size: 0.85em;
   color: #7d8590;
-  text-transform: uppercase;
 }
 
 /* Paragraphs & inline */
@@ -91,7 +88,7 @@ i {
 
 hr {
   background-color: #30363d;
-  height: 2px;
+  height: 0.13em;
   border: none;
   margin: 2em 0;
 }
@@ -100,7 +97,7 @@ blockquote {
   margin: 0 0 1.1em 0;
   padding: 0.2em 1em;
   color: #9198a1;
-  border-left: 4px solid #3d444d;
+  border-left: 0.27em solid #3d444d;
   background-color: #11161d;
 }
 
@@ -138,12 +135,12 @@ samp {
 kbd {
   font-size: 0.85em;
   background-color: #151b23;
-  border: 1px solid #3d444d;
+  border: 0.07em solid #3d444d;
   padding: 0.15em 0.4em;
   color: #e6edf3;
 }
 
-/* Code blocks: frame, then the syntax colors from the GitHub dark theme */
+/* Code blocks: frame, then syntax colors from the GitHub dark theme */
 pre {
   white-space: pre-wrap;
   font-size: 0.88em;
@@ -154,7 +151,7 @@ pre {
 }
 
 pre code {
-  font-size: 100%;
+  font-size: 1em;
   background-color: transparent;
   padding: 0;
 }
@@ -167,7 +164,7 @@ table.code-block {
 
 table.code-block td {
   background-color: #0d1117;
-  border: 1px solid #30363d;
+  border: 0.07em solid #30363d;
   padding: 1em 1.25em;
   color: #e6edf3;
 }
@@ -287,7 +284,7 @@ table {
 th,
 td {
   padding: 0.5em 0.9em;
-  border: 1px solid #30363d;
+  border: 0.07em solid #30363d;
 }
 
 th {
@@ -298,9 +295,9 @@ th {
 
 /* Footnotes */
 .footnotes {
-  font-size: small;
+  font-size: 0.85em;
   color: #9198a1;
-  border-top: 1px solid #30363d;
+  border-top: 0.07em solid #30363d;
   margin-top: 2.5em;
   padding-top: 1em;
 }
@@ -309,7 +306,7 @@ th {
 .markdown-alert {
   padding: 0.6em 1em;
   margin-bottom: 1.1em;
-  border-left: 4px solid #3d444d;
+  border-left: 0.27em solid #3d444d;
   background-color: #11161d;
 }
 
