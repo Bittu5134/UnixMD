@@ -39,6 +39,7 @@ var (
 	fnIDRegex          = regexp.MustCompile(`<(li|sup)\s+id="(fn(?:ref)?:[^"]+)">`)
 	trailingPreNewline = regexp.MustCompile(`\n((?:</span>)*</code></pre>)$`)
 	imgTagRegex        = regexp.MustCompile(`<img\b[^>]*>`)
+	imgBlockRegex      = regexp.MustCompile(`(?m)^(?:<p>)?(<img\b[^>]*>)(?:</p>)?$`)
 	imgSrcRegex        = regexp.MustCompile(`\bsrc="([^"]+)"`)
 	imgWidthRegex      = regexp.MustCompile(`\bwidth="([^"]*)"`)
 	alertRegex         = regexp.MustCompile(`(?s)<div class="markdown-alert markdown-alert-(\w+)">(.*?)</div>`)
@@ -143,6 +144,9 @@ func loadHTML(body string) string {
 	if strings.Contains(clean, "<blockquote>") {
 		clean = strings.ReplaceAll(clean, "<blockquote>", `<table class="quote" width="100%"><tr><td>`)
 		clean = strings.ReplaceAll(clean, "</blockquote>", `</td></tr></table>`)
+	}
+	if strings.Contains(clean, "<img") {
+		clean = imgBlockRegex.ReplaceAllString(clean, `<p class="img-block">$1</p>`)
 	}
 	if strings.Contains(clean, "<pre") {
 		clean = preBlockRegex.ReplaceAllStringFunc(clean, func(block string) string {

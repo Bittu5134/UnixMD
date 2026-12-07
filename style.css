@@ -70,6 +70,10 @@ p {
   margin-bottom: 1.1em;
 }
 
+p.img-block {
+  margin: 0.5em 0 1.1em 0;
+}
+
 a {
   color: #4493f8;
   text-decoration: none;
@@ -96,7 +100,7 @@ hr {
 /* Lists */
 ul,
 ol {
-  margin-top: 0;
+  margin-top: 0.3em;
   margin-bottom: 1.1em;
   padding-left: 2em;
 }
@@ -151,7 +155,7 @@ pre code {
 table.code-block {
   border-collapse: collapse;
   width: 100%;
-  margin: 0 0 1.2em 0;
+  margin: 0.5em 0 1.2em 0;
 }
 
 table.code-block td {
@@ -269,8 +273,7 @@ table.code-block td {
 /* Tables */
 table {
   border-collapse: collapse;
-  margin-top: 0;
-  margin-bottom: 1.2em;
+  margin: 0.5em 0 1.2em 0;
 }
 
 th,
@@ -297,33 +300,33 @@ th {
 /* Blockquotes */
 table.quote {
   border-collapse: collapse;
-  margin: 0 0 1.1em 0;
+  margin: 0.5em 0 1.1em 0;
 }
 
 table.quote td {
   background-color: #11161d;
   border: none;
   border-left: 0.27em solid #3d444d;
-  padding: 0.5em 1em;
-  color: #9198a1;
+  padding: 0.65em 1em 0.35em 1em;
+  color: #e6edf3;
 }
 
 table.quote p {
   margin-top: 0;
-  margin-bottom: 0.4em;
+  margin-bottom: 0.35em;
 }
 
 /* GitHub alerts: cell-based box with a colored left accent */
 table.alert {
   border-collapse: collapse;
-  margin: 0 0 1.1em 0;
+  margin: 0.5em 0 1.1em 0;
 }
 
 table.alert td {
   background-color: #11161d;
   border: none;
   border-left: 0.27em solid #3d444d;
-  padding: 0.6em 1em;
+  padding: 0.7em 1em 0.35em 1em;
   color: #e6edf3;
 }
 
