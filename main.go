@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"embed"
 	"fmt"
 	"os"
@@ -29,6 +28,8 @@ var embeddedAssets embed.FS
 const (
 	maxContentWidth = 980
 	minSidePad      = 32
+	watchDebounceMs = 150
+	resizeDebounce  = 40
 )
 
 // Regexes, Caches & Markdown Parser
@@ -155,6 +156,10 @@ func openWindow(inputFile string) {
 	resizeTimer.SetSingleShot(true)
 	resizeTimer.SetParent(browser.QObject)
 
+	reloadTimer := qt6.NewQTimer()
+	reloadTimer.SetSingleShot(true)
+	reloadTimer.SetParent(browser.QObject)
+
 	watcher := qt6.NewQFileSystemWatcher()
 	watcher.SetParent(browser.QObject)
 
@@ -164,6 +169,7 @@ func openWindow(inputFile string) {
 		currentDir       string
 		currentBody      string
 		watchedFile      string
+		pendingReload    string
 		lastSidePad      = -1
 		lastContentWidth = -1
 		history          = []string{}
@@ -198,21 +204,21 @@ func openWindow(inputFile string) {
 		root.SetFrameFormat(f)
 	}
 
-	openMarkdown := func(path string, addToHistory bool) ([]byte, error) {
+	openMarkdown := func(path string, addToHistory bool) (int, error) {
 		absPath, err := filepath.Abs(path)
 		if err != nil {
-			return nil, err
+			return 0, err
 		}
 		source, err := os.ReadFile(absPath)
 		if err != nil {
-			return nil, err
+			return 0, err
 		}
 
-		var buf bytes.Buffer
-		buf.Grow(len(source) * 2)
 		doc := mdParser.Parse(source)
+		var buf strings.Builder
+		buf.Grow(len(source) * 2)
 		if err := mdRenderer.Render(&buf, source, doc); err != nil {
-			return nil, err
+			return 0, err
 		}
 
 		if absPath != watchedFile {
@@ -221,6 +227,15 @@ func openWindow(inputFile string) {
 			}
 			watcher.AddPath(absPath)
 			watchedFile = absPath
+		}
+
+		// Drop cached image sizes for this directory so edited images are re-measured.
+		if absPath == watchedFile {
+			for k := range imgWidthCache {
+				if filepath.Dir(k) == filepath.Dir(absPath) {
+					delete(imgWidthCache, k)
+				}
+			}
 		}
 
 		currentDir = filepath.Dir(absPath)
@@ -241,7 +256,7 @@ func openWindow(inputFile string) {
 			history = append(history[:historyIndex+1], absPath)
 			historyIndex = len(history) - 1
 		}
-		return buf.Bytes(), nil
+		return len(source), nil
 	}
 
 	// Event Handlers
@@ -262,8 +277,30 @@ func openWindow(inputFile string) {
 		super(e)
 		updateMargins(false)
 		if currentBody != "" {
-			resizeTimer.Start(40)
+			resizeTimer.Start(resizeDebounce)
 		}
+	})
+
+	// Editors often write a file in several steps; coalesce them into one reload.
+	reloadTimer.OnTimeout(func() {
+		if pendingReload == "" {
+			return
+		}
+		pos := browser.VerticalScrollBar().Value()
+		if _, err := openMarkdown(pendingReload, false); err != nil {
+			fmt.Fprintf(os.Stderr, "Error reloading %s: %v\n", pendingReload, err)
+			return
+		}
+		browser.VerticalScrollBar().SetValue(pos)
+	})
+
+	watcher.OnFileChanged(func(path string) {
+		pendingReload = path
+		// Some editors replace the file, which drops it from the watcher. Re-add it.
+		if len(watcher.Files()) == 0 {
+			watcher.AddPath(path)
+		}
+		reloadTimer.Start(watchDebounceMs)
 	})
 
 	browser.OnAnchorClicked(func(link *qt6.QUrl) {
@@ -296,15 +333,6 @@ func openWindow(inputFile string) {
 			}
 		}
 		qt6.QDesktopServices_OpenUrl(link)
-	})
-
-	watcher.OnFileChanged(func(path string) {
-		pos := browser.VerticalScrollBar().Value()
-		if _, err := openMarkdown(path, false); err != nil {
-			fmt.Fprintf(os.Stderr, "Error reloading %s: %v\n", path, err)
-			return
-		}
-		browser.VerticalScrollBar().SetValue(pos)
 	})
 
 	// Shortcuts
@@ -359,13 +387,13 @@ func openWindow(inputFile string) {
 
 	// Initial Load & Show
 
-	rendered, err := openMarkdown(inputFile, true)
+	size, err := openMarkdown(inputFile, true)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error opening %s: %v\n", inputFile, err)
 		browser.Delete()
 		return
 	}
-	fmt.Printf("UnixMD: %s (%d bytes)\n", inputFile, len(rendered))
+	fmt.Printf("UnixMD: %s (%d bytes)\n", inputFile, size)
 
 	browser.Show()
 }
