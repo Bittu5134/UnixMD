@@ -37,7 +37,6 @@ var (
 	imgWidthRegex      = regexp.MustCompile(`\bwidth="([^"]*)"`)
 
 	imgWidthCache = map[string]int{}
-	lastSidePad   = -1
 
 	mdParser = goldmark.New(
 		goldmark.WithExtensions(
@@ -115,32 +114,7 @@ func loadHTML(body, baseDir string, maxWidth int) string {
 	return clean
 }
 
-// Layout & Margins
-
-func updateMargins(browser *qt6.QTextBrowser, force bool) {
-	sidePad := minSidePad
-	if pad := (browser.Viewport().Width() - maxContentWidth) / 2; pad > sidePad {
-		sidePad = pad
-	}
-	if !force && sidePad == lastSidePad {
-		return
-	}
-	lastSidePad = sidePad
-
-	root := browser.Document().RootFrame()
-	f := root.FrameFormat()
-	f.SetTopMargin(24)
-	f.SetBottomMargin(24)
-	f.SetLeftMargin(float64(sidePad))
-	f.SetRightMargin(float64(sidePad))
-	root.SetFrameFormat(f)
-}
-
-func main() {
-	// App & Window Setup
-
-	qt6.NewQApplication(os.Args)
-
+func openWindow(inputFile string) {
 	browser := qt6.NewQTextBrowser2()
 	browser.SetWindowTitle("UnixMD")
 	browser.Resize(800, 600)
@@ -148,10 +122,32 @@ func main() {
 	if css, err := os.ReadFile("./style.css"); err == nil {
 		browser.Document().SetDefaultStyleSheet(string(css))
 	}
+	browser.SetAttribute(qt6.WA_DeleteOnClose)
 	browser.SetLineWrapMode(qt6.QTextEdit__WidgetWidth)
 	browser.SetHorizontalScrollBarPolicy(qt6.ScrollBarAsNeeded)
 	browser.SetOpenExternalLinks(false)
 	browser.SetOpenLinks(false)
+
+	// Layout & Margins
+
+	lastSidePad := -1
+	updateMargins := func(force bool) {
+		sidePad := minSidePad
+		if pad := (browser.Viewport().Width() - maxContentWidth) / 2; pad > sidePad {
+			sidePad = pad
+		}
+		if !force && sidePad == lastSidePad {
+			return
+		}
+		lastSidePad = sidePad
+		root := browser.Document().RootFrame()
+		f := root.FrameFormat()
+		f.SetTopMargin(24)
+		f.SetBottomMargin(24)
+		f.SetLeftMargin(float64(sidePad))
+		f.SetRightMargin(float64(sidePad))
+		root.SetFrameFormat(f)
+	}
 
 	// State & Resize Debouncing
 
@@ -168,6 +164,7 @@ func main() {
 
 	resizeTimer := qt6.NewQTimer()
 	resizeTimer.SetSingleShot(true)
+	resizeTimer.SetParent(browser.QObject)
 	resizeTimer.OnTimeout(func() {
 		cw := contentWidth()
 		if currentBody == "" || cw == lastContentWidth {
@@ -176,18 +173,14 @@ func main() {
 		lastContentWidth = cw
 		pos := browser.VerticalScrollBar().Value()
 		browser.SetHtml(loadHTML(currentBody, currentDir, cw))
-		updateMargins(browser, true)
+		updateMargins(true)
 		browser.VerticalScrollBar().SetValue(pos)
 	})
 
 	// Document Loading & History
 
-	inputFile := "./temp/README.md"
-	if len(os.Args) > 1 {
-		inputFile = os.Args[1]
-	}
-
 	watcher := qt6.NewQFileSystemWatcher()
+	watcher.SetParent(browser.QObject)
 	history := []string{}
 	historyIndex := -1
 
@@ -217,7 +210,7 @@ func main() {
 
 		browser.SetSearchPaths([]string{currentDir})
 		browser.SetHtml(loadHTML(currentBody, currentDir, lastContentWidth))
-		updateMargins(browser, true)
+		updateMargins(true)
 
 		if addToHistory {
 			history = append(history[:historyIndex+1], absPath)
@@ -228,7 +221,9 @@ func main() {
 
 	rendered, err := openMarkdown(inputFile, true)
 	if err != nil {
-		panic(err)
+		fmt.Println("Error opening file:", err)
+		browser.Delete()
+		return
 	}
 	fmt.Println("UnixMD Started. Rendering:", len(rendered), "bytes of", currentDir)
 
@@ -236,7 +231,7 @@ func main() {
 
 	browser.OnResizeEvent(func(super func(e *qt6.QResizeEvent), e *qt6.QResizeEvent) {
 		super(e)
-		updateMargins(browser, false)
+		updateMargins(false)
 		resizeTimer.Start(40)
 	})
 
@@ -253,6 +248,12 @@ func main() {
 			}
 			if info, err := os.Stat(target); err == nil && !info.IsDir() {
 				if strings.EqualFold(filepath.Ext(target), ".md") {
+					ctrlDown := qt6.QGuiApplication_KeyboardModifiers()&qt6.ControlModifier != 0
+					if ctrlDown {
+						fmt.Println("Opening file in external viewer:", target)
+						openWindow(target)
+						return
+					}
 					if _, err := openMarkdown(target, true); err == nil {
 						if link.HasFragment() {
 							browser.ScrollToAnchor(link.Fragment())
@@ -281,9 +282,14 @@ func main() {
 
 	// Shortcuts
 
-	shortcut := qt6.NewQShortcut2(qt6.NewQKeySequence6(qt6.QKeySequence__Quit), browser.QObject)
-	shortcut.OnActivated(func() {
+	quit := qt6.NewQShortcut2(qt6.NewQKeySequence6(qt6.QKeySequence__Quit), browser.QObject)
+	quit.OnActivated(func() {
 		qt6.QCoreApplication_Quit()
+	})
+
+	close := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+w"), browser.QObject)
+	close.OnActivated(func() {
+		browser.Close()
 	})
 
 	back := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+z"), browser.QObject)
@@ -318,5 +324,17 @@ func main() {
 	// Start App
 
 	browser.Show()
+}
+
+func main() {
+	// App & Window Setup
+
+	qt6.NewQApplication(os.Args)
+
+	inputFile := "./temp/README.md"
+	if len(os.Args) > 1 {
+		inputFile = os.Args[1]
+	}
+	openWindow(inputFile)
 	qt6.QApplication_Exec()
 }
