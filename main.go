@@ -232,7 +232,6 @@ func openWindow(inputFile string) {
 	})
 
 	browser.OnAnchorClicked(func(link *qt6.QUrl) {
-		fmt.Println("Link clicked:", link.ToString())
 		if link.Scheme() == "" && link.Path() == "" && link.HasFragment() {
 			browser.ScrollToAnchor(link.Fragment())
 			return
@@ -246,7 +245,6 @@ func openWindow(inputFile string) {
 				if strings.EqualFold(filepath.Ext(target), ".md") {
 					ctrlDown := qt6.QGuiApplication_KeyboardModifiers()&qt6.ControlModifier != 0
 					if ctrlDown {
-						fmt.Println("Opening file in external viewer:", target)
 						openWindow(target)
 						return
 					}
@@ -268,7 +266,7 @@ func openWindow(inputFile string) {
 	watcher.OnFileChanged(func(path string) {
 		pos := browser.VerticalScrollBar().Value()
 		if _, err := openMarkdown(path, false); err != nil {
-			fmt.Println("Error reloading file:", err)
+			fmt.Fprintf(os.Stderr, "Error reloading %s: %v\n", path, err)
 			return
 		}
 		browser.VerticalScrollBar().SetValue(pos)
@@ -290,9 +288,7 @@ func openWindow(inputFile string) {
 	back.OnActivated(func() {
 		if historyIndex > 0 {
 			historyIndex--
-			if _, err := openMarkdown(history[historyIndex], false); err == nil {
-				fmt.Println("Going back:", len(history), history[historyIndex])
-			}
+			_, _ = openMarkdown(history[historyIndex], false)
 		}
 	})
 
@@ -300,18 +296,14 @@ func openWindow(inputFile string) {
 	forward.OnActivated(func() {
 		if historyIndex < len(history)-1 {
 			historyIndex++
-			if _, err := openMarkdown(history[historyIndex], false); err == nil {
-				fmt.Println("Going forward:", len(history), history[historyIndex])
-			}
+			_, _ = openMarkdown(history[historyIndex], false)
 		}
 	})
 
 	home := qt6.NewQShortcut2(qt6.NewQKeySequence2("Ctrl+h"), browser.QObject)
 	home.OnActivated(func() {
 		if len(history) > 0 && history[historyIndex] != history[0] {
-			if _, err := openMarkdown(history[0], true); err == nil {
-				fmt.Println("Going Home:", len(history), history[0])
-			}
+			_, _ = openMarkdown(history[0], true)
 		}
 	})
 
@@ -319,11 +311,11 @@ func openWindow(inputFile string) {
 
 	rendered, err := openMarkdown(inputFile, true)
 	if err != nil {
-		fmt.Println("Error opening file:", err)
+		fmt.Fprintf(os.Stderr, "Error opening %s: %v\n", inputFile, err)
 		browser.Delete()
 		return
 	}
-	fmt.Println("UnixMD Started. Rendering:", len(rendered), "bytes of", currentDir)
+	fmt.Printf("UnixMD: %s (%d bytes)\n", inputFile, len(rendered))
 
 	browser.Show()
 }
