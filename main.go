@@ -42,7 +42,9 @@ var (
 	imgSrcRegex        = regexp.MustCompile(`\bsrc="([^"]+)"`)
 	imgWidthRegex      = regexp.MustCompile(`\bwidth="([^"]*)"`)
 
-	imgWidthCache = map[string]int{}
+	imgWidthCache        = map[string]int{}
+	appPrefix, appSuffix string
+	defaultStyleSheet    string
 
 	mdParser = goldmark.New(
 		goldmark.WithExtensions(
@@ -64,16 +66,30 @@ var (
 	)
 )
 
+func init() {
+	if css, err := embeddedAssets.ReadFile("style.css"); err == nil {
+		defaultStyleSheet = string(css)
+	}
+	if tpl, err := embeddedAssets.ReadFile("app.html"); err == nil {
+		if before, after, ok := strings.Cut(string(tpl), "[[DATA]]"); ok {
+			appPrefix, appSuffix = before, after
+		}
+	}
+}
+
 // HTML & Image Processing
 
 func capImageWidths(body, baseDir string, maxWidth int) string {
+	if !strings.Contains(body, "<img") {
+		return body
+	}
 	return imgTagRegex.ReplaceAllStringFunc(body, func(tag string) string {
-		w := imgWidthRegex.FindStringSubmatch(tag)
-		if len(w) == 2 && w[1] != "" {
-			if explicit, err := strconv.Atoi(w[1]); err != nil || explicit <= maxWidth {
+		wIdx := imgWidthRegex.FindStringSubmatchIndex(tag)
+		if wIdx != nil && wIdx[2] != wIdx[3] {
+			if explicit, err := strconv.Atoi(tag[wIdx[2]:wIdx[3]]); err != nil || explicit <= maxWidth {
 				return tag
 			}
-			return imgWidthRegex.ReplaceAllString(tag, fmt.Sprintf(`width="%d"`, maxWidth))
+			return tag[:wIdx[2]] + strconv.Itoa(maxWidth) + tag[wIdx[3]:]
 		}
 
 		src := imgSrcRegex.FindStringSubmatch(tag)
@@ -93,31 +109,34 @@ func capImageWidths(body, baseDir string, maxWidth int) string {
 			return tag
 		}
 
-		attr := fmt.Sprintf(`width="%d"`, maxWidth)
-		if len(w) == 2 {
-			return imgWidthRegex.ReplaceAllString(tag, attr)
+		wStr := strconv.Itoa(maxWidth)
+		if wIdx != nil {
+			return tag[:wIdx[2]] + wStr + tag[wIdx[3]:]
 		}
 		if strings.HasSuffix(tag, "/>") {
-			return strings.TrimSuffix(tag, "/>") + " " + attr + "/>"
+			return tag[:len(tag)-2] + ` width="` + wStr + `"/>`
 		}
-		return strings.TrimSuffix(tag, ">") + " " + attr + ">"
+		return tag[:len(tag)-1] + ` width="` + wStr + `">`
 	})
 }
 
 func loadHTML(body, baseDir string, maxWidth int) string {
-	clean := fnIDRegex.ReplaceAllString(body, `<$1 id="$2"><a name="$2"></a>`)
-	clean = strings.ReplaceAll(clean, ` style="display:flex;"`, "")
-	clean = capImageWidths(clean, baseDir, maxWidth)
-	clean = preBlockRegex.ReplaceAllStringFunc(clean, func(block string) string {
-		block = strings.Replace(block, "background-color:#282a36;", "", 1)
-		block = trailingPreNewline.ReplaceAllString(block, "$1")
-		return `<table class="code-block" width="100%"><tr><td>` + block + `</td></tr></table>`
-	})
-
-	if tpl, err := embeddedAssets.ReadFile("app.html"); err == nil {
-		return strings.Replace(string(tpl), "[[DATA]]", clean, 1)
+	clean := body
+	if strings.Contains(clean, `id="fn`) {
+		clean = fnIDRegex.ReplaceAllString(clean, `<$1 id="$2"><a name="$2"></a>`)
 	}
-	return clean
+	if strings.Contains(clean, `style="display:flex;"`) {
+		clean = strings.ReplaceAll(clean, ` style="display:flex;"`, "")
+	}
+	clean = capImageWidths(clean, baseDir, maxWidth)
+	if strings.Contains(clean, "<pre") {
+		clean = preBlockRegex.ReplaceAllStringFunc(clean, func(block string) string {
+			block = strings.Replace(block, "background-color:#282a36;", "", 1)
+			block = trailingPreNewline.ReplaceAllString(block, "$1")
+			return `<table class="code-block" width="100%"><tr><td>` + block + `</td></tr></table>`
+		})
+	}
+	return appPrefix + clean + appSuffix
 }
 
 func openWindow(inputFile string) {
@@ -127,9 +146,7 @@ func openWindow(inputFile string) {
 	browser.SetWindowTitle(filepath.Base(inputFile) + " — UnixMD")
 	browser.Resize(800, 600)
 	browser.Document().SetDocumentMargin(0)
-	if css, err := embeddedAssets.ReadFile("style.css"); err == nil {
-		browser.Document().SetDefaultStyleSheet(string(css))
-	}
+	browser.Document().SetDefaultStyleSheet(defaultStyleSheet)
 	browser.SetAttribute(qt6.WA_DeleteOnClose)
 	browser.SetLineWrapMode(qt6.QTextEdit__WidgetWidth)
 	browser.SetHorizontalScrollBarPolicy(qt6.ScrollBarAsNeeded)
@@ -148,6 +165,7 @@ func openWindow(inputFile string) {
 	var (
 		currentDir       string
 		currentBody      string
+		watchedFile      string
 		lastSidePad      = -1
 		lastContentWidth = -1
 		history          = []string{}
@@ -197,10 +215,13 @@ func openWindow(inputFile string) {
 			return nil, err
 		}
 
-		if files := watcher.Files(); len(files) > 0 {
-			watcher.RemovePaths(files)
+		if absPath != watchedFile {
+			if watchedFile != "" {
+				watcher.RemovePath(watchedFile)
+			}
+			watcher.AddPath(absPath)
+			watchedFile = absPath
 		}
-		watcher.AddPath(absPath)
 
 		currentDir = filepath.Dir(absPath)
 		currentBody = buf.String()
@@ -282,12 +303,16 @@ func openWindow(inputFile string) {
 
 	bind := func(fn func(), keys ...string) {
 		for _, k := range keys {
-			sc := qt6.NewQShortcut2(qt6.NewQKeySequence2(k), browser.QObject)
+			seq := qt6.NewQKeySequence2(k)
+			sc := qt6.NewQShortcut2(seq, browser.QObject)
+			seq.Delete()
 			sc.OnActivated(fn)
 		}
 	}
 
-	quit := qt6.NewQShortcut2(qt6.NewQKeySequence6(qt6.QKeySequence__Quit), browser.QObject)
+	quitSeq := qt6.NewQKeySequence6(qt6.QKeySequence__Quit)
+	quit := qt6.NewQShortcut2(quitSeq, browser.QObject)
+	quitSeq.Delete()
 	quit.OnActivated(func() {
 		qt6.QCoreApplication_Quit()
 	})
@@ -302,7 +327,7 @@ func openWindow(inputFile string) {
 		} else {
 			browser.ShowFullScreen()
 		}
-		}, "Ctrl+Shift+F", "F11")
+	}, "Ctrl+Shift+F", "F11")
 
 	bind(func() {
 		if historyIndex > 0 {
