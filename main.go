@@ -11,13 +11,12 @@ import (
 	"strconv"
 	"strings"
 
-	_ "github.com/toshi-kuji/fasthighlight/lang/all"
-	fhlmd "github.com/toshi-kuji/fasthighlight/markdown"
 	"github.com/mappu/miqt/qt6"
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/extension"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/renderer/html"
+	_ "github.com/toshi-kuji/fasthighlight/lang/all"
+	fhlmd "github.com/toshi-kuji/fasthighlight/markdown/v2"
+	"github.com/yuin/goldmark/v2/extension"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer/html"
 )
 
 // Embedded Assets
@@ -46,16 +45,27 @@ var (
 	appPrefix, appSuffix string
 	defaultStyleSheet    string
 
-	mdParser = goldmark.New(
-		goldmark.WithExtensions(
-			extension.GFM,
-			extension.Footnote,
-			extension.DefinitionList,
-			extension.Typographer,
-			&fhlmd.Extension{},
+	fhlExt = &fhlmd.Extension{}
+
+	mdParser = parser.New(
+		parser.WithAutoHeadingID(),
+		parser.WithExtensions(
+			extension.NewGFMParser(),
+			extension.NewFootnoteParser(),
+			extension.NewDefinitionListParser(),
+			extension.NewTypographerParser(),
+			fhlExt,
 		),
-		goldmark.WithParserOptions(parser.WithAutoHeadingID()),
-		goldmark.WithRendererOptions(html.WithUnsafe()),
+	)
+
+	mdRenderer = html.New(
+		html.WithUnsafe(),
+		html.WithExtensions(
+			extension.NewGFMHTMLRenderer(),
+			extension.NewFootnoteHTMLRenderer(),
+			extension.NewDefinitionListHTMLRenderer(),
+			fhlExt,
+		),
 	)
 )
 
@@ -200,7 +210,8 @@ func openWindow(inputFile string) {
 		}
 
 		var buf bytes.Buffer
-		if err := mdParser.Convert(source, &buf); err != nil {
+		doc := mdParser.Parse(source)
+		if err := mdRenderer.Render(&buf, source, doc); err != nil {
 			return nil, err
 		}
 
