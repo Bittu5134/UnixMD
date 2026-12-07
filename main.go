@@ -123,12 +123,11 @@ func capImageWidths(body, baseDir string, maxWidth int) string {
 	})
 }
 
-func loadHTML(body, baseDir string, maxWidth int) string {
+func loadHTML(body string) string {
 	clean := body
 	if strings.Contains(clean, `id="fn`) {
 		clean = fnIDRegex.ReplaceAllString(clean, `<$1 id="$2"><a name="$2"></a>`)
 	}
-	clean = capImageWidths(clean, baseDir, maxWidth)
 	if strings.Contains(clean, "<pre") {
 		clean = preBlockRegex.ReplaceAllStringFunc(clean, func(block string) string {
 			block = trailingPreNewline.ReplaceAllString(block, "$1")
@@ -210,6 +209,7 @@ func openWindow(inputFile string) {
 		}
 
 		var buf bytes.Buffer
+		buf.Grow(len(source) * 2)
 		doc := mdParser.Parse(source)
 		if err := mdRenderer.Render(&buf, source, doc); err != nil {
 			return nil, err
@@ -224,11 +224,17 @@ func openWindow(inputFile string) {
 		}
 
 		currentDir = filepath.Dir(absPath)
-		currentBody = buf.String()
 		lastContentWidth = contentWidth()
+		staticHTML := loadHTML(buf.String())
 
 		browser.SetSearchPaths([]string{currentDir})
-		browser.SetHtml(loadHTML(currentBody, currentDir, lastContentWidth))
+		if strings.Contains(staticHTML, "<img") {
+			currentBody = staticHTML
+			browser.SetHtml(capImageWidths(currentBody, currentDir, lastContentWidth))
+		} else {
+			currentBody = ""
+			browser.SetHtml(staticHTML)
+		}
 		updateMargins(true)
 
 		if addToHistory {
@@ -247,7 +253,7 @@ func openWindow(inputFile string) {
 		}
 		lastContentWidth = cw
 		pos := browser.VerticalScrollBar().Value()
-		browser.SetHtml(loadHTML(currentBody, currentDir, cw))
+		browser.SetHtml(capImageWidths(currentBody, currentDir, cw))
 		updateMargins(true)
 		browser.VerticalScrollBar().SetValue(pos)
 	})
@@ -255,7 +261,9 @@ func openWindow(inputFile string) {
 	browser.OnResizeEvent(func(super func(e *qt6.QResizeEvent), e *qt6.QResizeEvent) {
 		super(e)
 		updateMargins(false)
-		resizeTimer.Start(40)
+		if currentBody != "" {
+			resizeTimer.Start(40)
+		}
 	})
 
 	browser.OnAnchorClicked(func(link *qt6.QUrl) {
