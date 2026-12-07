@@ -11,10 +11,12 @@ import (
 	"strconv"
 	"strings"
 
-	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
+	_ "github.com/toshi-kuji/fasthighlight/lang/all"
+	fhlmd "github.com/toshi-kuji/fasthighlight/markdown"
+	// chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/mappu/miqt/qt6"
 	"github.com/yuin/goldmark"
-	highlighting "github.com/yuin/goldmark-highlighting/v2"
+	// highlighting "github.com/yuin/goldmark-highlighting/v2"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer/html"
@@ -52,14 +54,7 @@ var (
 			extension.Footnote,
 			extension.DefinitionList,
 			extension.Typographer,
-			highlighting.NewHighlighting(
-				highlighting.WithStyle("base16-snazzy"),
-				highlighting.WithFormatOptions(
-					chromahtml.WithClasses(false),
-					chromahtml.WithLineNumbers(false),
-					chromahtml.PreventSurroundingPre(false),
-				),
-			),
+			&fhlmd.Extension{},
 		),
 		goldmark.WithParserOptions(parser.WithAutoHeadingID()),
 		goldmark.WithRendererOptions(html.WithUnsafe()),
@@ -125,13 +120,9 @@ func loadHTML(body, baseDir string, maxWidth int) string {
 	if strings.Contains(clean, `id="fn`) {
 		clean = fnIDRegex.ReplaceAllString(clean, `<$1 id="$2"><a name="$2"></a>`)
 	}
-	if strings.Contains(clean, `style="display:flex;"`) {
-		clean = strings.ReplaceAll(clean, ` style="display:flex;"`, "")
-	}
 	clean = capImageWidths(clean, baseDir, maxWidth)
 	if strings.Contains(clean, "<pre") {
 		clean = preBlockRegex.ReplaceAllStringFunc(clean, func(block string) string {
-			block = strings.Replace(block, "background-color:#282a36;", "", 1)
 			block = trailingPreNewline.ReplaceAllString(block, "$1")
 			return `<table class="code-block" width="100%"><tr><td>` + block + `</td></tr></table>`
 		})

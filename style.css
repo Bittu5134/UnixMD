@@ -1,15 +1,21 @@
-/* Qt 6 QTextDocument stylesheet: GitHub dark markdown look (values from github-markdown-css) */
+/* Qt 6 QTextDocument stylesheet: GitHub dark markdown look, refined */
 
 body {
   font-family:
-    -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+    "Segoe UI",
+    "Noto Sans",
+    -apple-system,
+    Helvetica,
+    Arial,
+    sans-serif;
+  font-size: 15px;
   color: #e6edf3;
   background-color: #0d1117;
+  /* line-height: 1.6; */
 }
 
 img {
   vertical-align: top;
-  /* max-width: 90%; */
 }
 
 /* Headings */
@@ -19,46 +25,52 @@ h3,
 h4,
 h5,
 h6 {
-  color: #e6edf3;
+  color: #f0f6fc;
   font-weight: 600;
-  margin-top: 1.2em;
-  margin-bottom: 0.6em;
+  margin-top: 1.6em;
+  margin-bottom: 0.7em;
+  line-height: 1.25;
 }
 
 h1 {
-  font-size: 2em;
+  font-size: 2.1em;
   margin-top: 0;
-  padding-bottom: 0.3em;
-  border-bottom: 0.06em solid #3d444d;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid #30363d;
 }
 
 h2 {
-  font-size: 1.5em;
-  padding-bottom: 0.3em;
-  border-bottom: 0.06em solid #3d444d;
+  font-size: 1.55em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid #21262d;
 }
 
 h3 {
   font-size: 1.25em;
+  color: #e6edf3;
 }
 
 h4 {
-  font-size: 1em;
+  font-size: 1.05em;
+  color: #e6edf3;
 }
 
 h5 {
-  font-size: 0.875em;
+  font-size: 0.9em;
+  color: #9198a1;
+  text-transform: uppercase;
 }
 
 h6 {
   font-size: 0.85em;
-  color: #9198a1;
+  color: #7d8590;
+  text-transform: uppercase;
 }
 
 /* Paragraphs & inline */
 p {
   margin-top: 0;
-  margin-bottom: 1em;
+  margin-bottom: 1.1em;
 }
 
 a {
@@ -69,6 +81,7 @@ a {
 strong,
 b {
   font-weight: 600;
+  color: #f0f6fc;
 }
 
 em,
@@ -77,59 +90,63 @@ i {
 }
 
 hr {
-  background-color: #3d444d;
-  height: 0.25em;
+  background-color: #30363d;
+  height: 2px;
   border: none;
-  margin: 1.5em 0;
+  margin: 2em 0;
 }
 
 blockquote {
-  margin: 0 0 1em 0;
-  padding: 0 1em;
+  margin: 0 0 1.1em 0;
+  padding: 0.2em 1em;
   color: #9198a1;
-  border-left: 0.25em solid #3d444d;
+  border-left: 4px solid #3d444d;
+  background-color: #11161d;
 }
 
 /* Lists */
 ul,
 ol {
   margin-top: 0;
-  margin-bottom: 1em;
+  margin-bottom: 1.1em;
   padding-left: 2em;
 }
 
 li {
-  margin-bottom: 0.25em;
+  margin-bottom: 0.35em;
 }
 
-/* Code */
+/* Inline code */
 code,
 kbd,
 pre,
 samp,
 tt {
-  font-family: "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-family:
+    "JetBrains Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 code,
 tt,
 samp {
   font-size: 0.85em;
-  background-color: #343b45;
+  background-color: #262c36;
   color: #e6edf3;
-  padding: 0.2em 0.4em;
+  padding: 0.2em 0.45em;
 }
 
 kbd {
   font-size: 0.85em;
   background-color: #151b23;
-  border: 0.06em solid #3d444d;
-  padding: 0.15em 0.35em;
+  border: 1px solid #3d444d;
+  padding: 0.15em 0.4em;
+  color: #e6edf3;
 }
 
+/* Code blocks: frame, then the syntax colors from the GitHub dark theme */
 pre {
   white-space: pre-wrap;
-  font-size: 0.85em;
+  font-size: 0.88em;
   color: #e6edf3;
   background-color: transparent;
   padding: 0;
@@ -142,51 +159,158 @@ pre code {
   padding: 0;
 }
 
+table.code-block {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0 0 1.2em 0;
+}
+
+table.code-block td {
+  background-color: #0d1117;
+  border: 1px solid #30363d;
+  padding: 1em 1.25em;
+  color: #e6edf3;
+}
+
+/* Syntax colors (GitHub dark) */
+.c,
+.ch,
+.cm,
+.c1,
+.cs {
+  color: #8b949e;
+}
+.k,
+.kd,
+.kn,
+.kp,
+.kr,
+.ow {
+  color: #ff7b72;
+}
+.kt,
+.nc,
+.ne,
+.nn {
+  color: #ffa657;
+}
+.s,
+.sa,
+.sb,
+.sc,
+.dl,
+.sd,
+.s2,
+.sh,
+.sx,
+.sr,
+.s1,
+.cpf {
+  color: #a5d6ff;
+}
+.se,
+.si {
+  color: #ff7b72;
+}
+.m,
+.mb,
+.mf,
+.mh,
+.mi,
+.il,
+.mo,
+.ld {
+  color: #79c0ff;
+}
+.l,
+.kc,
+.no,
+.nl,
+.ni,
+.ss {
+  color: #79c0ff;
+}
+.nf,
+.fm {
+  color: #d2a8ff;
+}
+.nb,
+.bp {
+  color: #79c0ff;
+}
+.nv,
+.vc,
+.vg,
+.vi,
+.vm {
+  color: #ffa657;
+}
+.na,
+.py {
+  color: #79c0ff;
+}
+.nt {
+  color: #7ee787;
+}
+.nd {
+  color: #ff7b72;
+}
+.o,
+.or {
+  color: #ff7b72;
+}
+.p {
+  color: #e6edf3;
+}
+.cp {
+  color: #ff7b72;
+}
+.gd {
+  color: #ffa198;
+}
+.gi {
+  color: #7ee787;
+}
+.gh,
+.gu {
+  color: #79c0ff;
+  font-weight: bold;
+}
+
 /* Tables */
 table {
   border-collapse: collapse;
   margin-top: 0;
-  margin-bottom: 1em;
+  margin-bottom: 1.2em;
 }
 
 th,
 td {
-  padding: 0.4em 0.8em;
-  border: 0.06em solid #3d444d;
+  padding: 0.5em 0.9em;
+  border: 1px solid #30363d;
 }
 
 th {
   font-weight: 600;
-}
-
-/* Code Blocks */
-table.code-block {
-  border-collapse: collapse;
-  width: 100%;
-  margin: 0 0 1em 0;
-}
-
-table.code-block td {
-  background-color: #151b23;
-  border: 0.06em solid #3d444d;
-  padding: 1em 1.25em;
+  background-color: #161b22;
+  color: #f0f6fc;
 }
 
 /* Footnotes */
 .footnotes {
   font-size: small;
   color: #9198a1;
-  border-top: 0.06em solid #3d444d;
-  margin-top: 2em;
+  border-top: 1px solid #30363d;
+  margin-top: 2.5em;
   padding-top: 1em;
 }
 
 /* GitHub alerts */
 .markdown-alert {
-  padding: 0.5em 1em;
-  margin-bottom: 1em;
-  border-left: 0.25em solid #3d444d;
-  background-color: #151b23;
+  padding: 0.6em 1em;
+  margin-bottom: 1.1em;
+  border-left: 4px solid #3d444d;
+  background-color: #11161d;
 }
 
 .markdown-alert-title {
@@ -197,7 +321,6 @@ table.code-block td {
 .markdown-alert-note {
   border-left-color: #1f6feb;
 }
-
 .markdown-alert-note .markdown-alert-title {
   color: #4493f8;
 }
@@ -205,7 +328,6 @@ table.code-block td {
 .markdown-alert-important {
   border-left-color: #8957e5;
 }
-
 .markdown-alert-important .markdown-alert-title {
   color: #ab7df8;
 }
@@ -213,7 +335,6 @@ table.code-block td {
 .markdown-alert-warning {
   border-left-color: #9e6a03;
 }
-
 .markdown-alert-warning .markdown-alert-title {
   color: #d29922;
 }
@@ -221,7 +342,6 @@ table.code-block td {
 .markdown-alert-tip {
   border-left-color: #238636;
 }
-
 .markdown-alert-tip .markdown-alert-title {
   color: #3fb950;
 }
@@ -229,7 +349,142 @@ table.code-block td {
 .markdown-alert-caution {
   border-left-color: #da3633;
 }
-
 .markdown-alert-caution .markdown-alert-title {
   color: #f85149;
+}
+
+/* Highlight */
+
+/* QTextBrowser: GitHub, dark */
+pre.highlight {
+  background-color: #0d1117;
+  color: #e6edf3;
+}
+
+.x,
+.n,
+.nx,
+.g {
+  color: #e6edf3;
+}
+.c,
+.ch,
+.cm,
+.c1,
+.cs {
+  color: #8b949e;
+}
+.k,
+.kd,
+.kn,
+.kp,
+.kr,
+.ow {
+  color: #ff7b72;
+}
+.kt,
+.nc,
+.ne,
+.nn {
+  color: #ffa657;
+}
+.s,
+.sa,
+.sb,
+.sc,
+.dl,
+.sd,
+.s2,
+.sh,
+.sx,
+.sr,
+.s1,
+.cpf {
+  color: #a5d6ff;
+}
+.se,
+.si {
+  color: #ff7b72;
+}
+.m,
+.mb,
+.mf,
+.mh,
+.mi,
+.il,
+.mo,
+.ld {
+  color: #79c0ff;
+}
+.l,
+.kc,
+.no,
+.nl,
+.ni,
+.ss {
+  color: #79c0ff;
+}
+.nf,
+.fm {
+  color: #d2a8ff;
+}
+.nb,
+.bp {
+  color: #79c0ff;
+}
+.nv,
+.vc,
+.vg,
+.vi,
+.vm {
+  color: #ffa657;
+}
+.na,
+.py {
+  color: #79c0ff;
+}
+.nt {
+  color: #7ee787;
+}
+.nd {
+  color: #ff7b72;
+}
+.o,
+.or {
+  color: #ff7b72;
+}
+.p {
+  color: #e6edf3;
+}
+.cp {
+  color: #ff7b72;
+}
+.err,
+.gr,
+.gt {
+  color: #ffa198;
+}
+.gd {
+  color: #ffa198;
+}
+.gi {
+  color: #7ee787;
+}
+.gh,
+.gu {
+  color: #79c0ff;
+  font-weight: bold;
+}
+.go,
+.gp {
+  color: #79c0ff;
+}
+.gs {
+  font-weight: bold;
+}
+.ge {
+  font-style: italic;
+}
+.gl {
+  text-decoration: underline;
 }
