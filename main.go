@@ -298,7 +298,6 @@ func openWindow(inputFile string) {
 		currentBody      string
 		hasImages        bool
 		watchedFile      string
-		pendingReload    string
 		lastSidePad      = -1
 		lastContentWidth = -1
 		history          = []string{}
@@ -424,25 +423,21 @@ func openWindow(inputFile string) {
 		}
 	})
 
-	reloadTimer.OnTimeout(func() {
-		if pendingReload == "" {
-			return
+reloadTimer.OnTimeout(func() {
+	if watchedFile == "" {
+		return
+	}
+	preserveScroll(func() {
+		if _, err := openMarkdown(watchedFile, false); err != nil {
+			fmt.Fprintf(os.Stderr, "Error reloading %s: %v\n", watchedFile, err)
 		}
-		preserveScroll(func() {
-			if _, err := openMarkdown(pendingReload, false); err != nil {
-				fmt.Fprintf(os.Stderr, "Error reloading %s: %v\n", pendingReload, err)
-			}
-		})
 	})
+	watcher.AddPath(watchedFile)
+})
 
-	watcher.OnFileChanged(func(path string) {
-		pendingReload = path
-		if len(watcher.Files()) == 0 {
-			watcher.AddPath(path)
-		}
-		reloadTimer.Start(watchDebounceMs)
-	})
-
+watcher.OnFileChanged(func(string) {
+	reloadTimer.Start(watchDebounceMs)
+})
 	imagePoll.OnTimeout(func() {
 		changed := false
 	drain:
