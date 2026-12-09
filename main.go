@@ -555,7 +555,7 @@ func openWindow(inputFile string) {
 			historyIndex--
 			_, _ = openMarkdown(history[historyIndex], false)
 		}
-	}, "Ctrl+Z", "Alt+Left", "Backspace")
+	}, "Ctrl+Z", "Alt+Left")
 
 	bind(func() {
 		if historyIndex < len(history)-1 {
@@ -590,14 +590,18 @@ type closeable interface {
 }
 
 func filePicker(window closeable) {
-	path := qt6.QFileDialog_GetOpenFileName4(
+	paths := qt6.QFileDialog_GetOpenFileNames4(
 		nil,
 		"Open Markdown File",
 		"",
 		"Markdown Files (*.md *.markdown);;All Files (*)",
 	)
-	if path != "" {
-		openWindow(path)
+	if len(paths) > 0 {
+		for _, path := range paths {
+			if strings.HasSuffix(strings.ToLower(path), ".md") {
+				openWindow(path)
+			}
+		}
 		window.Close()
 	}
 }
@@ -607,6 +611,7 @@ func openHome() {
 	home.SetWindowTitle("UnixMD")
 	home.Resize(800, 600)
 	home.SetAttribute(qt6.WA_DeleteOnClose)
+	home.SetAcceptDrops(true)
 
 	// Layout
 	layout := qt6.NewQVBoxLayout(home)
@@ -645,6 +650,28 @@ func openHome() {
 	layout.AddStretch()
 	layout.AddWidget(keys.QWidget)
 
+	home.OnDragEnterEvent(func(super func(e *qt6.QDragEnterEvent), e *qt6.QDragEnterEvent) {
+		if e.MimeData().HasUrls() {
+			e.AcceptProposedAction()
+		}
+	})
+
+	home.OnDragMoveEvent(func(super func(e *qt6.QDragMoveEvent), e *qt6.QDragMoveEvent) {
+		if e.MimeData().HasUrls() {
+			e.AcceptProposedAction()
+		}
+	})
+
+	home.OnDropEvent(func(super func(e *qt6.QDropEvent), e *qt6.QDropEvent) {
+		for _, url := range e.MimeData().Urls() {
+			path := url.ToLocalFile()
+			if strings.HasSuffix(strings.ToLower(path), ".md") {
+				openWindow(path)
+			}
+		}
+		e.AcceptProposedAction()
+	})
+
 	// Shortcuts
 	bind := func(fn func(), key string) {
 		seq := qt6.NewQKeySequence2(key)
@@ -662,8 +689,8 @@ func openHome() {
 func main() {
 	qt6.NewQApplication(os.Args)
 
-	inputFile := "./temp/README.md"
-	// inputFile := ""
+	// inputFile := "./temp/README.md"
+	inputFile := ""
 	if len(os.Args) > 1 {
 		inputFile = os.Args[1]
 	}
