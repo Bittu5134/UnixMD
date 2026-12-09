@@ -23,11 +23,12 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 
-curl -fsSL -o "unixmd-linux-$arch" "$base/unixmd-linux-$arch"
+bin="unixmd-linux-$arch"
+curl -fsSL -o "$bin" "$base/$bin"
 curl -fsSL -o SHA256SUMS "$base/SHA256SUMS"
-sha256sum --ignore-missing -c SHA256SUMS
+grep "  $bin\$" SHA256SUMS | sha256sum -c -
 
-install -m755 "unixmd-linux-$arch" /usr/local/bin/unixmd
+install -m755 "$bin" /usr/local/bin/unixmd
 
 mkdir -p /usr/local/share/applications
 cat > /usr/local/share/applications/unixmd.desktop <<'EOF'
@@ -44,5 +45,11 @@ EOF
 
 update-desktop-database /usr/local/share/applications 2>/dev/null || true
 
+if missing=$(ldd /usr/local/bin/unixmd 2>/dev/null | grep "not found"); then
+    echo "Warning: missing shared libraries:" >&2
+    echo "$missing" >&2
+    echo "Install Qt6 (e.g. 'sudo apt install libqt6widgets6' or 'sudo pacman -S qt6-base')." >&2
+fi
+
 echo "UnixMD installed. To make it your default Markdown app, run as your user:"
-echo "  xdg-mime default unixmd.desktop text/markdown"
+echo "  xdg-mime default unixmd.desktop text/markdown text/x-markdown"
