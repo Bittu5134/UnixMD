@@ -112,7 +112,7 @@ func cachedImagePath(url, cacheDir string) string {
 }
 
 func fetchRemoteImage(url, cacheDir, local string) error {
-	if err := os.MkdirAll(cacheDir, 0755); err != nil {
+	if err := os.MkdirAll(cacheDir, 0700); err != nil {
 		return err
 	}
 
