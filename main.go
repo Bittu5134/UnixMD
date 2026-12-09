@@ -423,21 +423,21 @@ func openWindow(inputFile string) {
 		}
 	})
 
-reloadTimer.OnTimeout(func() {
-	if watchedFile == "" {
-		return
-	}
-	preserveScroll(func() {
-		if _, err := openMarkdown(watchedFile, false); err != nil {
-			fmt.Fprintf(os.Stderr, "Error reloading %s: %v\n", watchedFile, err)
+	reloadTimer.OnTimeout(func() {
+		if watchedFile == "" {
+			return
 		}
+		preserveScroll(func() {
+			if _, err := openMarkdown(watchedFile, false); err != nil {
+				fmt.Fprintf(os.Stderr, "Error reloading %s: %v\n", watchedFile, err)
+			}
+		})
+		watcher.AddPath(watchedFile)
 	})
-	watcher.AddPath(watchedFile)
-})
 
-watcher.OnFileChanged(func(string) {
-	reloadTimer.Start(watchDebounceMs)
-})
+	watcher.OnFileChanged(func(string) {
+		reloadTimer.Start(watchDebounceMs)
+	})
 	imagePoll.OnTimeout(func() {
 		changed := false
 	drain:

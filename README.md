@@ -2,11 +2,12 @@
 
 <img src="./screenshot.png" width="600">
 
-
 # UnixMD
 
 ### A fast, lightweight native Markdown viewer for Linux.
+
 #### Built using Go, Qt6 (miqt), goldmark and its extensions.
+
 </div>
 
 ## Motivation
@@ -19,11 +20,11 @@ I chose Go and Qt because they are both well-established, standard tools, and I 
 
 ## Features
 
-* GitHub Flavored Markdown, alerts, footnotes, definition lists, and syntax highlighting.
-* Live reload on file change.
-* Local and cached remote images.
-* Drag and drop, and file picker support.
-* Basic features like navigation history, zoom, and fullscreen.
+- GitHub Flavored Markdown, alerts, footnotes, definition lists, and syntax highlighting.
+- Live reload on file change.
+- Local and cached remote images.
+- Drag and drop, and file picker support.
+- Basic features like navigation history, zoom, and fullscreen.
 
 ## Install
 
