@@ -570,6 +570,8 @@ func openWindow(inputFile string) {
 		}
 	}, "Ctrl+H", "Alt+Home")
 
+	bind(func() { filePicker(browser) }, "Ctrl+O")
+
 	// Initial Load & Show
 
 	size, err := openMarkdown(inputFile, true)
@@ -583,14 +585,21 @@ func openWindow(inputFile string) {
 	browser.Show()
 }
 
-func filePicker() {
+type closeable interface {
+	Close() bool
+}
+
+func filePicker(window closeable) {
 	path := qt6.QFileDialog_GetOpenFileName4(
 		nil,
 		"Open Markdown File",
 		"",
 		"Markdown Files (*.md *.markdown);;All Files (*)",
 	)
-	openWindow(path)
+	if path != "" {
+		openWindow(path)
+		window.Close()
+	}
 }
 
 func openHome() {
@@ -616,7 +625,7 @@ func openHome() {
 	openBtn.SetFixedSize2(220, 48)
 	openBtn.SetCursor(qt6.NewQCursor2(qt6.PointingHandCursor))
 	openBtn.SetStyleSheet("font-size: 15px; font-weight: 600;")
-	openBtn.OnClicked(func() { filePicker() })
+	openBtn.OnClicked(func() { filePicker(home) })
 
 	keys := qt6.NewQLabel3(`
 		<table cellspacing="6" style="font-size: 12px; color: gray;">
@@ -643,7 +652,7 @@ func openHome() {
 		seq.Delete()
 		sc.OnActivated(fn)
 	}
-	bind(func() { filePicker(); home.Close() }, "Ctrl+O")
+	bind(func() { filePicker(home) }, "Ctrl+O")
 	bind(func() { home.Close() }, "Ctrl+W")
 	bind(func() { qt6.QCoreApplication_Quit() }, "Ctrl+Q")
 
@@ -653,8 +662,8 @@ func openHome() {
 func main() {
 	qt6.NewQApplication(os.Args)
 
-	// inputFile := "./temp/README.md"
-	inputFile := ""
+	inputFile := "./temp/README.md"
+	// inputFile := ""
 	if len(os.Args) > 1 {
 		inputFile = os.Args[1]
 	}
