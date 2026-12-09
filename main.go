@@ -55,7 +55,6 @@ var (
 	imgWidthCache        = map[string]int{}
 	appPrefix, appSuffix string
 	defaultStyleSheet    string
-	zoomValue            = 0
 
 	fhlExt = &fhlmd.Extension{}
 
@@ -519,29 +518,11 @@ func openWindow(inputFile string) {
 		browser.Close()
 	}, "Ctrl+W")
 
-	bind(func() {
-		browser.ZoomIn()
-		zoomValue++
-	}, "Ctrl+=")
-
-	bind(func() {
-		browser.ZoomOut()
-		zoomValue--
-	}, "Ctrl+-")
-
-	bind(func() {
-		if zoomValue > 0 {
-			for i := 0; i < zoomValue; i++ {
-				browser.ZoomOut()
-			}
-		} else if zoomValue < 0 {
-			for i := 0; i < -zoomValue; i++ {
-				browser.ZoomIn()
-			}
-		}
-		zoomValue = 0
-	}, "Ctrl+0")
-
+	zoom := 0
+	baseFont := browser.Document().DefaultFont()
+	bind(func() { browser.ZoomIn(); zoom++ }, "Ctrl+=")
+	bind(func() { browser.ZoomOut(); zoom-- }, "Ctrl+-")
+	bind(func() { browser.Document().SetDefaultFont(baseFont) }, "Ctrl+0")
 	bind(func() {
 		if browser.IsFullScreen() {
 			browser.ShowNormal()
