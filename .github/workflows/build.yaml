@@ -1,0 +1,93 @@
+name: Build and Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (eg. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-22.04
+            goarch: amd64
+            goamd64: v2
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+            goarch: arm64
+            goamd64: ""
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Install Qt6 and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qt6-base-dev qt6-base-dev-tools build-essential pkg-config
+
+      - name: Build
+        env:
+          CGO_ENABLED: "1"
+          GOOS: linux
+          GOARCH: ${{ matrix.goarch }}
+          GOAMD64: ${{ matrix.goamd64 }}
+          CGO_CFLAGS: "-O3"
+          CGO_CXXFLAGS: "-O3"
+          CGO_LDFLAGS: "-Wl,-O1,--as-needed,--gc-sections"
+        run: |
+          go build \
+            -trimpath \
+            -buildvcs=false \
+            -pgo=auto \
+            -ldflags="-s -w -buildid=" \
+            -o unixmd-linux-${{ matrix.arch }} .
+          strip --strip-all unixmd-linux-${{ matrix.arch }} || true
+          ls -lh unixmd-linux-${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unixmd-linux-${{ matrix.arch }}
+          path: unixmd-linux-${{ matrix.arch }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag "${{ inputs.version }}"
+          git push origin "${{ inputs.version }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum unixmd-linux-* > SHA256SUMS
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version }}
+          files: |
+            dist/unixmd-linux-amd64
+            dist/unixmd-linux-arm64
+            dist/SHA256SUMS
