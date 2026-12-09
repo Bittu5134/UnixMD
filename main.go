@@ -307,8 +307,11 @@ func openWindow(inputFile string) {
 		pendingImg       = map[string]bool{}
 		imageDone        = make(chan imageReady, 64)
 	)
-
-	cacheDir := filepath.Join(os.TempDir(), imageCacheDir)
+	baseCacheDir, err := os.UserCacheDir()
+	if err != nil {
+		baseCacheDir = os.TempDir()
+	}
+	cacheDir := filepath.Join(baseCacheDir, imageCacheDir)
 
 	// Layout & Document Helpers
 
