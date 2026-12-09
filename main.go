@@ -22,6 +22,7 @@ import (
 	"github.com/yuin/goldmark/v2/extension"
 	"github.com/yuin/goldmark/v2/parser"
 	"github.com/yuin/goldmark/v2/renderer/html"
+	stdhtml "html"
 )
 
 // Configuration
@@ -157,9 +158,9 @@ func startRemoteDownloads(body, cacheDir string, pending map[string]bool, resolv
 			continue
 		}
 		pending[url] = true
-		go func(u, dst string) {
-			err := fetchRemoteImage(u, cacheDir, dst)
-			done <- imageReady{url: u, local: dst, err: err}
+		go func(key, dst string) {
+			err := fetchRemoteImage(stdhtml.UnescapeString(key), cacheDir, dst)
+			done <- imageReady{url: key, local: dst, err: err}
 		}(url, local)
 	}
 }
