@@ -576,7 +576,7 @@ func filePicker(window *qt6.QWidget) {
 	if len(paths) > 0 {
 		hasMd := false
 		for _, path := range paths {
-			if strings.HasSuffix(strings.ToLower(path), ".md") {
+			if strings.HasSuffix(strings.ToLower(path), ".md") || strings.HasSuffix(strings.ToLower(path), ".markdown") {
 				openWindow(path)
 				hasMd = true
 			}
