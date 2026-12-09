@@ -522,11 +522,11 @@ func openWindow(inputFile string) {
 		browser.Close()
 	}, "Ctrl+W")
 
-	zoom := 0
 	baseFont := browser.Document().DefaultFont()
-	bind(func() { browser.ZoomIn(); zoom++ }, "Ctrl+=")
-	bind(func() { browser.ZoomOut(); zoom-- }, "Ctrl+-")
+	bind(func() { browser.ZoomIn() }, "Ctrl+=")
+	bind(func() { browser.ZoomOut() }, "Ctrl+-")
 	bind(func() { browser.Document().SetDefaultFont(baseFont) }, "Ctrl+0")
+
 	bind(func() {
 		if browser.IsFullScreen() {
 			browser.ShowNormal()
@@ -650,7 +650,7 @@ func openHome() {
 	home.OnDropEvent(func(super func(e *qt6.QDropEvent), e *qt6.QDropEvent) {
 		for _, url := range e.MimeData().Urls() {
 			path := url.ToLocalFile()
-			if strings.HasSuffix(strings.ToLower(path), ".md") {
+			if strings.HasSuffix(strings.ToLower(path), ".md") || strings.HasSuffix(strings.ToLower(path), ".markdown") {
 				openWindow(path)
 			}
 		}
