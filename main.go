@@ -570,7 +570,7 @@ func openWindow(inputFile string) {
 		}
 	}, "Ctrl+H", "Alt+Home")
 
-	bind(func() { filePicker(browser) }, "Ctrl+O")
+	bind(func() { filePicker(browser.QWidget) }, "Ctrl+O")
 
 	// Initial Load & Show
 
@@ -585,24 +585,24 @@ func openWindow(inputFile string) {
 	browser.Show()
 }
 
-type closeable interface {
-	Close() bool
-}
-
-func filePicker(window closeable) {
+func filePicker(window *qt6.QWidget) {
 	paths := qt6.QFileDialog_GetOpenFileNames4(
-		nil,
+		window,
 		"Open Markdown File",
 		"",
 		"Markdown Files (*.md *.markdown);;All Files (*)",
 	)
 	if len(paths) > 0 {
+		hasMd := false
 		for _, path := range paths {
 			if strings.HasSuffix(strings.ToLower(path), ".md") {
 				openWindow(path)
+				hasMd = true
 			}
 		}
-		window.Close()
+		if hasMd {
+			window.Close()
+		}
 	}
 }
 
@@ -696,9 +696,13 @@ func main() {
 	}
 
 	if inputFile != "" {
-		openWindow(inputFile)
+		if _, err := os.Stat(inputFile); err != nil {
+			fmt.Fprintf(os.Stderr, "Cannot open %s: %v\n", inputFile, err)
+			openHome()
+		} else {
+			openWindow(inputFile)
+		}
 	} else {
-		fmt.Println("No File Specified, Opening Home Window")
 		openHome()
 	}
 	qt6.QApplication_Exec()
