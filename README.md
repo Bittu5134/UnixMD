@@ -54,3 +54,19 @@ go build -o unixmd .
 ./unixmd                # open homepage
 ./unixmd README.md      # open file directly
 ```
+
+## HackClub Notes
+
+I misunderstood and recorded my time on Lapse instead of the portal itself, so only 4 hours out of the total are on the platform, and the rest is on my Lapse here are their links in chronological order and they are 15+ hrs.
+
+- https://lapse.hackclub.com/timelapse/vMhB_gCa0H_C
+- https://lapse.hackclub.com/timelapse/5MZ-aJE2QcGN
+- https://lapse.hackclub.com/timelapse/4pyGBmL1Vaum
+- https://lapse.hackclub.com/timelapse/jVXUsxyz4roP
+- https://lapse.hackclub.com/timelapse/_fCt4B6k0Mmd
+- https://lapse.hackclub.com/timelapse/1QyA4bFt3ImD
+- https://lapse.hackclub.com/timelapse/z-metI2HMxZn
+- https://lapse.hackclub.com/timelapse/lL2aZqbTiwub
+- https://lapse.hackclub.com/timelapse/2yWYigNh53ZX
+
+Secondly, I didn't use a single AI while coding, but Hackatime accidentally marked 47 minutes of AI usage from another one of my projects for some reason. That project is personal and unrelated to this one. I made sure my time was still more than 15 hours even after removing that accidentally added AI time.
