@@ -24,6 +24,7 @@ I chose Go and Qt because they are both well-established, standard tools, and I 
 - Live reload on file change.
 - Local and cached remote images.
 - Drag and drop, and file picker support.
+- Full standard linux and custom keybinds inegrated.
 - Basic features like navigation history, zoom, and fullscreen.
 
 ## Install
